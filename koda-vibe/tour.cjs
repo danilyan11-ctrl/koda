@@ -8,7 +8,7 @@ const p=await b.newPage({viewport:safari?{width:393,height:852}:{width:852,heigh
 const errors=[]
 p.on('response',r=>{if(r.status()>=400)console.log("HTTP",name,r.status(),r.url().slice(0,200))})
 p.on('pageerror',err=>{errors.push(err.message);console.log('ERROR',name,String(err).slice(0,200))})
-p.on('console',m=>{if(m.type()==='error')console.log('ERROR',name,m.text().slice(0,260))})
+p.on('console',m=>{if(m.type()==='error')console.log('ERROR',name,m.text().slice(0,260),m.location().url?.slice(0,180))})
 p.setDefaultTimeout(15500)
 let live=false
 const take=async n=>{await p.waitForTimeout(1150);let s=(await p.screenshot({type:'jpeg',quality:74})).toString('base64')
@@ -40,7 +40,7 @@ if(!safari){
 const url='http://127.0.0.1:8765/koda-vibe/tour.html'
 await p.route(url,async route=>{
 const r=await route.fetch()
-const body=(await r.text()).replace('studioBuild();resize();render();', 'studioBuild();resize();render();window.previewPose=(a,b,c,d)=>{visit(2);moveTo([a,b,c,d]);doors[1].goal=0};')
+const body=(await r.text()).replace('studioBuild();resize();render();', 'studioBuild();resize();render();window.previewPose=(a,b,c,d)=>{visit(2);moveTo([a,b,c,d]);doors[1].f=doors[1].goal=0;refresh();deadline=0};')
 await route.fulfill({response:r,body})})
 await p.goto(url)
 for(let [n,...pose] of [['doorB',12.369,2.667,1.63,.029],['coat',-1.773,-.739,-.48,-.093],['duct',.14,.875,1.532,-.129],['deskB',15.356,2.568,.07,-.294]]){
