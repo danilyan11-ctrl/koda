@@ -1,0 +1,348 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111214"><link rel="icon" href="data:,"><title>KODA MUSIC · Проверка скана</title></head><body>
+<style>
+html,body{margin:0;background:#111214;color:#f8f6f1;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#studioScan{--gold:#ffcf94;--bg:#232326;position:relative;font-size:15px;letter-spacing:-.02em;color:#f8f6f1;min-height:100svh;min-height:100dvh;background:radial-gradient(ellipse at 60% 19%,#24252a,transparent 58%),#101113;display:flex;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#studioScan *{box-sizing:border-box}#studioScan [hidden]{display:none!important}
+#studioScan header,#studioScan section{width:min(100%,850px)}
+#studioScan header,.ssRow{display:flex;gap:8px;align-items:center}
+#studioScan header{font-size:17px;font-weight:800;letter-spacing:-.055em;min-height:42px}
+#studioScan header svg{width:24px;height:40px}
+#studioScan .micro{color:#c3bfb9;font-size:10px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;text-align:left}
+#studioScan .status{margin-left:auto;color:var(--gold)}
+#studioScan button,#studioScan .pick{font:inherit;letter-spacing:-.022em;color:inherit;display:flex;align-items:center;justify-content:center;text-align:center;flex:1;cursor:pointer;min-height:46px;background:#28292d;border:1px solid #ffffff16;border-radius:16px;padding:10px 11px;text-decoration:none}
+#studioScan .cta,#studioScan button[aria-pressed=true]{color:#1b1815;background:var(--gold);font-weight:600}
+#studioScan button:active,#studioScan .pick:active{filter:brightness(.77)}
+#studioScan .pick{position:relative}
+#studioScan input[type=file]{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#studioScan h1{font-size:clamp(35px,8.5vw,55px);font-weight:550;letter-spacing:-.055em;line-height:1.04;margin:14px 0}
+#studioScan p{font-size:15px;line-height:1.43;color:#c3c0bd;margin:12px 0 22px}
+#ssIntro{margin:auto 0;max-width:480px;padding:26px 0 10px}
+#ssIntro svg{width:100%;height:clamp(125px,29vh,286px);display:block;margin-bottom:32px}
+#ssIntro .pick{min-height:57px;font-size:17px}
+#ssIntro #ssInfo{margin:15px 0 6px;font-size:13px;text-align:center}
+#studioScan #ssErr{background:#402622;color:#ffddc6;border-radius:14px;padding:16px;word-break:break-word}
+#ssView{flex:1;display:flex;flex-direction:column;gap:11px;padding-top:12px}
+#ssViewport{position:relative;min-height:260px;flex:1;border-radius:19px;border:1px solid #ffffff16;overflow:hidden;background:#17191e;touch-action:none}
+#ssGL{position:absolute;width:100%;height:100%;inset:0;display:block;touch-action:none}
+#ssHint,#ssLoad{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:10px;border-radius:16px;padding:7px 12px;width:max-content;max-width:94%;text-align:center;font-size:12px;background:#131419cf}
+#ssLoad{bottom:auto;top:10px;color:var(--gold)}
+#ssPad{position:absolute;bottom:40px;left:14px;display:grid;place-items:center;pointer-events:none;width:78px;height:78px;border:1px solid #ffffff88;border-radius:50%;background:#0002}
+#ssPad span{width:33px;height:33px;border-radius:100%;background:#fffc}
+#ssStats{display:grid;grid-template-columns:1.5fr 1fr;gap:6px}
+#ssStats div{padding:10px 11px;background:#ffffff09;border-radius:12px}
+#ssStats strong{font-weight:540;display:block;margin-top:3px;font-size:clamp(13px,3.8vw,17px)}
+#studioScan #ssStats .micro{font-size:9px}
+#studioScan #ssCut{margin:0;accent-color:var(--gold);flex:1;min-width:50px;height:32px}
+#ssOptions{font-size:13px;color:#d4d0ca}
+#studioScan #ssModes button{font-size:14px;border-radius:14px}
+#ssOut{max-width:560px}
+#ssOut img{display:block;width:100%;height:auto;border-radius:12px;margin:12px auto;-webkit-touch-callout:default;user-select:auto}
+#studioScan #ssOut p{font-size:14px;margin:14px 0}
+#ssLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55vw}
+#studioScan #ssReset{margin-left:auto;max-width:104px;font-size:13px;min-height:36px}
+@media (orientation:landscape) and (max-height:510px){#ssView{display:grid;grid-template-columns:1fr 290px;grid-template-rows:auto auto 1fr auto;gap:7px}#ssViewport{grid-area:1/1/5/2;min-height:214px}#ssNameRow{display:none}#studioScan header{min-height:31px}#studioScan header svg{height:31px}#studioScan{padding-top:6px;padding-bottom:8px}#ssStats{grid-template-columns:1fr 1fr}#ssStats div{padding:5px 8px}#ssStats strong{font-size:12px}#ssIntro svg{height:120px;width:33%;float:right}#studioScan button{font-size:13px}#ssView #ssActions{flex-wrap:wrap}}
+</style>
+<main id="studioScan"><header><svg viewBox="0 0 200 319"><path d="M100 6 Q105 6 106 15 L117 110 Q118 119 126 121 L182 133 Q194 136 182 140 L126 150 Q118 152 117 162 L105 302 Q100 319 95 302 L83 162 Q82 152 74 150 L18 140 Q6 136 18 133 L74 121 Q82 119 83 110 L94 15 Q95 6 100 6Z M39 119 Q43 83 66 66 L56 103 M161 119 Q157 83 134 66 L144 103 M29 152 Q19 250 87 279 Q41 241 44 156 M171 152 Q181 250 113 279 Q159 241 156 156" stroke="currentColor" stroke-width="8" fill="none" stroke-linejoin="round"/></svg>KODA MUSIC<span class="micro status">LiDAR &nbsp; / &nbsp; 01</span></header>
+<section id="ssIntro">
+<svg viewBox="0 0 340 226" fill="none" aria-hidden="true">
+<defs><pattern id="ssidots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#ffc48e"/></pattern><linearGradient id="ssiglow" x2="0" y2="1"><stop stop-color="#fbb470" stop-opacity=".5"/><stop offset="1" stop-color="#ffbb91" stop-opacity=".01"/></linearGradient></defs>
+<g stroke="#c6c3c0" stroke-linejoin="round" stroke-width="1.1"><path d="M37 145L151 87 300 153 184 213Z" fill="#fbf8ff0a"/><path d="M37 145V68L151 10 300 76V153L151 87V10M151 87L37 145" fill="url(#ssidots)"/>
+<path d="M55 115L88 98 152 126 116 144V158L55 130ZM116 158L152 140V126M55 115L55 100 74 90 89 97M74 90L109 72 172 101V118L152 129M109 72L109 86 166 112M88 98L109 86"/>
+<path d="M174 134L236 102 278 120 216 153Z M174 134V164M216 153V183M278 120V150M229 124V98L259 83V110L229 124Z" fill="#23252a"/>
+<path d="M102 57L131 42V65L102 80ZM65 77L92 62V84L65 99ZM172 37L198 49V77L172 65Z" fill="#1b1b20"/>
+</g><path d="M37 101L151 43 300 109 184 169Z" fill="url(#ssiglow)" stroke="#ffce91" stroke-width="1.4"/>
+<path stroke="#ffce91" stroke-width="2" d="M12 67V37H42M298 37H328V67M12 156V186H42M328 156V186H298"/></svg>
+<div class="micro">Scaniverse &nbsp; / &nbsp; GLB</div><h1>Проверка скана</h1>
+<p>Посмотри студию в 3D, проверь проходы на плане и собери отчёт для доработки тура.</p>
+<label class="pick cta" id="ssPick"><span id="ssBtn">Выбрать файл GLB &nbsp; ↗</span><input type="file" id="ssInput" aria-label="Выбрать файл GLB"></label>
+<p id="ssInfo">Скан обрабатывается на устройстве.</p><p id="ssErr" hidden></p>
+</section>
+<section id="ssView" hidden>
+<div class="ssRow" id="ssNameRow"><span id="ssLabel"></span><button id="ssReset">Другой файл</button></div>
+<div id="ssViewport"><canvas id="ssGL"></canvas><div id="ssLoad" hidden></div><div id="ssPad" hidden><span></span></div><div id="ssHint"></div></div>
+<div class="ssRow" id="ssModes"><button id="ssOrbit">Обзор</button><button id="ssPlan">План</button><button id="ssWalk">Пройти</button></div>
+<div class="ssRow" id="ssOptions"><span>Срез</span><input type="range" min="2" max="100" value="65" id="ssCut" aria-label="Высота среза"><span id="ssLevel"></span></div>
+<div id="ssStats"></div>
+<div class="ssRow" id="ssActions"><button id="ssReport" class="cta">Собрать отчёт &nbsp; ↗</button><button id="ssHome" style="flex:0 0 86px">Сброс</button></div>
+</section>
+<section id="ssOut" hidden><p>Зажми изображение, сохрани его в «Фото» и пришли сюда в чат. Отчёт содержит виды помещения. Перед отправкой проверь, что в кадре нет личных данных.</p><div class="ssRow"><button id="ssBack">К модели</button><button class="cta" id="ssShare">Поделиться</button></div><img id="ssImage" alt="Отчёт по скану"><p id="ssShareHelp"></p></section>
+</main>
+<script>
+(()=>{'use strict';
+const $=n=>document.getElementById('ss'+n),C=$('GL'),g=C.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
+const {sin,cos,hypot,min,max,abs,PI,floor,sqrt}=Math,cl=(a,b,c)=>min(c,max(b,a)),num=n=>n.toFixed(2).replace('.',','),fmt=n=>n.toLocaleString('ru-RU'),wait=()=>new Promise(r=>setTimeout(r,25));
+let scene,program,loc={},meta,view,reportFile,cam,quality=1,frame=0,mode=0,ready=false,loading=false;
+function check(v,s){if(!v)throw Error(s)}
+const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+function mult(a,b){return a.map((v,k)=>{let i=k%4,j=k-i;return a[i]*b[j]+a[4+i]*b[j+1]+a[8+i]*b[j+2]+a[12+i]*b[j+3]})}
+function matrix(n){
+if(n.matrix)return n.matrix;
+let [x,y,z,w]=n.rotation||[0,0,0,1],[i,j,k]=n.scale||[1,1,1],p=n.translation||[0,0,0];
+return [(1-2*(y*y+z*z))*i,2*(x*y+w*z)*i,2*(x*z-w*y)*i,0,2*(x*y-w*z)*j,(1-2*(x*x+z*z))*j,2*(y*z+w*x)*j,0,2*(x*z+w*y)*k,2*(y*z-w*x)*k,(1-2*(x*x+y*y))*k,0,...p,1]}
+
+
+async function parse(buffer){
+const dv=new DataView(buffer),u=n=>dv.getUint32(n,true);
+check(buffer.byteLength>=28&&u(0)===0x46546c67&&u(4)===2,'Выбери модель GLB версии 2 из Scaniverse.');
+check(u(8)===buffer.byteLength,'Размер не совпал с заголовком GLB. Попробуй ещё раз сохранить модель в «Файлы».');
+let json,bin;
+for(let off=12;off+8<=buffer.byteLength;){let n=u(off),kind=u(off+4);off+=8;check(off+n<=buffer.byteLength,'Файл обрывается внутри блока GLB.');
+if(kind===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,off,n)).replace(/\0+$/,''));
+if(kind===0x004e4942)bin=new Uint8Array(buffer,off,n);off+=n}
+check(json&&bin&&json.meshes?.length,'Внутри не нашёл 3D-сетку и блок данных.');
+let unpacked=new Map(),rasters=new Set(),mats=[],stats={tri:0,pts:0,v:0,deg:0,col:false,uv:false,parts:0,ref:0,images:[],bad:0,area:0,ext:(json.extensionsUsed||[]).join(' ')},nodes=json.nodes||[],data=[];
+const slice=v=>{let start=v.byteOffset||0;check(!v.buffer&&start>=0&&start+v.byteLength<=bin.length,'В GLB отсутствует часть встроенных данных.');return bin.subarray(start,start+v.byteLength)};
+function bytes(id){return unpacked.get(id)||slice(json.bufferViews[id])}
+async function lib(url){await new Promise((ok,no)=>{let script=document.createElement('script');script.onload=ok;script.onerror=()=>no(Error('Модуль сжатия не загрузился. Переподключись к интернету и попробуй снова.'));script.src=url;document.head.append(script)})}
+if(json.bufferViews?.some(v=>v.extensions?.EXT_meshopt_compression)){
+if(!window.MeshoptDecoder)await lib('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.js');
+let m=window.MeshoptDecoder;await m.ready;for(let [i,v] of json.bufferViews.entries()){let e=v.extensions?.EXT_meshopt_compression;if(!e)continue;
+let a=new Uint8Array(e.count*e.byteStride);m.decodeGltfBuffer(a,e.count,e.byteStride,slice(e),e.mode,e.filter);unpacked.set(i,a)}}
+let draco;
+async function decode(ext){
+if(!draco){if(!window.DracoDecoderModule)await lib('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/draco_decoder.js');draco=await window.DracoDecoderModule({})}
+let d=draco,b=new d.DecoderBuffer(),dec=new d.Decoder(),mesh=new d.Mesh(),o={};try{
+let a=bytes(ext.bufferView);b.Init(new Int8Array(a.buffer,a.byteOffset,a.byteLength),a.byteLength);
+let status=dec.DecodeBufferToMesh(b,mesh);check(status.ok(),'Не удалось прочитать сжатую сетку.');
+for(let [k,id] of Object.entries(ext.attributes)){if(!/^(POSITION|COLOR_0|TEXCOORD_[01])$/.test(k))continue;
+let at=dec.GetAttributeByUniqueId(mesh,id),n=mesh.num_points()*at.num_components(),ptr=d._malloc(n*4);
+try{dec.GetAttributeDataArrayForAllPoints(mesh,at,d.DT_FLOAT32,n*4,ptr);o[k]=new Float32Array(d.HEAPF32.buffer,ptr,n).slice()}finally{d._free(ptr)}}
+let n=mesh.num_faces()*3,ptr=d._malloc(n*4);
+try{dec.GetTrianglesUInt32Array(mesh,n*4,ptr);o.indices=new Uint32Array(d.HEAPU32.buffer,ptr,n).slice()}finally{d._free(ptr)}return o
+}finally{d.destroy(mesh);d.destroy(b);d.destroy(dec)}}
+function attr(id,index=false){
+if(id==null)return null;let a=json.accessors[id],v=json.bufferViews[a.bufferView];check(v&&!a.sparse,'Нужен GLB с обычной сеткой без разреженных данных.');
+let type={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
+let K={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],n=a.count*K,B=type.BYTES_PER_ELEMENT,s=(v.byteStride||B*K)/B,b=bytes(a.bufferView),o=a.byteOffset||0;
+check(n>0&&n<6e7&&s>=K&&o>=0&&((a.count-1)*s+K)*B+o<=b.length,'Некорректный диапазон координат GLB.');
+let raw=new type(b.buffer,b.byteOffset+o,(a.count-1)*s+K);
+let out=index?new Uint32Array(n):new Float32Array(n);
+if(s===K&&!a.normalized)out.set(raw);else{let norm=a.normalized?({5120:127,5121:255,5122:32767,5123:65535}[a.componentType]||1):1;
+for(let i=0,k=0;i<a.count;i++)for(let j=0;j<K;j++)out[k++]=raw[i*s+j]/norm}return out}
+const seen=new Set();
+async function node(id,parent){
+check(!seen.has(id),'Нарушена структура сцены.');seen.add(id);
+let nodeDef=nodes[id],m=mult(parent,matrix(nodeDef));
+if(nodeDef.mesh!=null)for(let pr of json.meshes[nodeDef.mesh].primitives){
+if(![0,4,5,6].includes(pr.mode??4))continue;
+let ext=pr.extensions?.KHR_draco_mesh_compression,decoded=ext?await decode(ext):{},fetch=k=>decoded[k]||attr(pr.attributes[k]);
+let P=fetch('POSITION');if(!P)continue;
+let N=P.length/3,ix=decoded.indices||attr(pr.indices,true)||Uint32Array.from({length:N},(_,i)=>i);
+if(pr.mode===5||pr.mode===6){let v=new Uint32Array((ix.length-2)*3);for(let i=2;i<ix.length;i++){let j=3*(i-2);v[j]=ix[pr.mode===6?0:i-2];v[j+1]=ix[i-1];v[j+2]=ix[i]}ix=v}
+let mat=json.materials?.[pr.material]?.pbrMetallicRoughness||{},tex=mat.baseColorTexture,uv=fetch('TEXCOORD_'+(tex?.texCoord||0)),color=fetch('COLOR_0'),t=json.textures?.[tex?.index],imageId=t?.extensions?.EXT_texture_webp?.source??t?.source;
+if(uv&&imageId==null&&json.images?.length===1)imageId=0;
+if(uv&&imageId!=null)rasters.add(imageId);stats.uv||=!!uv;stats.col||=!!color;
+for(let i=0;i<P.length;i+=3){let x=P[i],y=P[i+1],z=P[i+2];P[i]=m[0]*x+m[4]*y+m[8]*z+m[12];P[i+1]=m[1]*x+m[5]*y+m[9]*z+m[13];P[i+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+if(!Number.isFinite(P[i]+P[i+1]+P[i+2]))throw Error('Обнаружена некорректная вершина.')}
+for(let i=0;i<ix.length;i++)if(ix[i]>=N)throw Error('Индекс вершины выходит за пределы сетки.');
+if(pr.mode===0)stats.pts+=ix.length;else{
+check(ix.length%3===0,'Неполный треугольник в сетке.');
+for(let i=0;i<ix.length;i+=3){
+let a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],fx=P[c]-P[a],fy=P[c+1]-P[a+1],fz=P[c+2]-P[a+2];
+let s=(dy*fz-dz*fy)**2+(dz*fx-dx*fz)**2+(dx*fy-dy*fx)**2;if(s<1e-18)stats.deg++;stats.area+=sqrt(s)*.5}
+stats.tri+=ix.length/3}
+stats.v+=N;stats.parts++;data.push({P,ix,uv,color,imageId,factor:mat.baseColorFactor||[1,1,1,1],points:pr.mode===0})}
+for(let c of nodeDef.children||[])await node(c,m)}
+if(!nodes.length)nodes=json.meshes.map((_,mesh)=>({mesh}));
+let children=new Set(nodes.flatMap(n=>n.children||[]));
+for(let i of json.scenes?.[json.scene||0]?.nodes||nodes.map((_,i)=>i).filter(i=>!children.has(i)))await node(i,identity());
+check(stats.v>0,'В модели не нашёл вершин.');
+stats.ref=rasters.size;
+return {data,stats,rasters,image:i=>{let d=json.images[i];check(d.bufferView!=null,'Внешнее изображение');return new Blob([bytes(d.bufferView)],{type:d.mimeType||'image/jpeg'})}}
+}
+function bounds(data,stats){
+let step=max(1,floor(stats.v/20000)),xz=[],ymin=Infinity,ymax=-Infinity;
+for(let {P} of data)for(let i=0;i<P.length;i+=3){let y=P[i+1];ymin=min(ymin,y);ymax=max(ymax,y);if(i%(step*3)===0)xz.push(P[i],P[i+2])}
+let best=Infinity,angle=0;
+for(let j=0;j<90;j++){let a=j*PI/180,c=cos(a),s=sin(a),L=Infinity,R=-Infinity,T=L,B=R;
+for(let i=0;i<xz.length;i+=2){let u=xz[i]*c-xz[i+1]*s,v=xz[i]*s+xz[i+1]*c;L=min(L,u);R=max(R,u);T=min(T,v);B=max(B,v)}
+if((R-L)*(B-T)<best){best=(R-L)*(B-T);angle=a+(R-L<B-T?PI/2:0)}}
+let c=cos(angle),s=sin(angle),L=Infinity,R=-Infinity,T=L,B=R;
+for(let {P} of data)for(let i=0;i<P.length;i+=3){let u=P[i]*c-P[i+2]*s,v=P[i]*s+P[i+2]*c;P[i]=u;P[i+2]=v;L=min(L,u);R=max(R,u);T=min(T,v);B=max(B,v)}
+for(let {P} of data)for(let i=0;i<P.length;i+=3){P[i]-=(L+R)/2;P[i+1]-=ymin;P[i+2]-=(T+B)/2}
+let X=R-L,Y=ymax-ymin,Z=B-T,rad=hypot(X,Y,Z);
+check(rad>.00001&&isFinite(rad),'Пустая область модели.');
+let hist=new Uint32Array(128);for(let {P} of data)for(let i=1;i<P.length;i+=3)hist[cl(floor(P[i]/max(Y,.01)*128),0,127)]++;
+let base=0;for(let i=1;i<40;i++)if(hist[i]>hist[base])base=i;
+return {X,Y,Z,rad,base:base/128*Y}}
+
+
+function init(){
+check(g,'Для 3D нужен WebGL 2. Открой ссылку в Safari.');if(program)return;
+let p=g.createProgram();
+function shader(kind,src){let s=g.createShader(kind);g.shaderSource(s,src);g.compileShader(s);check(g.getShaderParameter(s,g.COMPILE_STATUS),g.getShaderInfoLog(s));g.attachShader(p,s);g.deleteShader(s)}
+shader(g.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec3 point;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec3 color;
+out vec3 pos,tint;
+out vec2 st;
+uniform vec3 focus,rightDir,upDir,frontDir;
+uniform vec2 zoom;
+uniform float span;
+uniform bool walk;
+void main(){
+vec3 rel=point-focus;
+float r=dot(rel,rightDir),u=dot(rel,upDir),f=dot(rel,frontDir);
+gl_Position=walk?vec4(vec2(r,u)*zoom,f*1.0003-.055,f):vec4(vec2(r,u)*zoom,f/span,1.);
+gl_PointSize=3.;
+pos=point;st=uv;tint=color;
+}`);
+shader(g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec3 pos,tint;
+in vec2 st;out vec4 outColor;
+uniform sampler2D diffuse;
+uniform vec3 base;
+uniform float cut;
+uniform bool painted,textured,dots;
+void main(){
+if(pos.y>cut)discard;
+vec3 normal=dots?vec3(0.,1.,0.):normalize(cross(dFdx(pos),dFdy(pos)));
+float brightness=.67+.33*abs(dot(normal,normalize(vec3(.4,.8,.44))));
+vec3 c=painted?pow(max(vec3(0.),base*tint),vec3(.4545)):vec3(.81,.8,.75);
+if(textured)c*=texture(diffuse,st).rgb;
+outColor=vec4(c*(painted?.95+.05*brightness:brightness),1.);
+}`);
+g.linkProgram(p);check(g.getProgramParameter(p,g.LINK_STATUS),g.getProgramInfoLog(p));g.useProgram(p);program=p;g.enable(g.DEPTH_TEST);
+for(let n of ['focus','rightDir','upDir','frontDir','zoom','span','walk','base','cut','painted','textured','dots'])loc[n]=g.getUniformLocation(p,n)}
+function dispose(){
+if(!scene)return;for(let p of scene.items){g.deleteVertexArray(p.vao);for(let b of p.buffers)g.deleteBuffer(b)}for(let t of scene.tex.values())g.deleteTexture(t);scene=null}
+async function prepare(mesh){
+let {data,rasters,stats}=mesh;
+scene={tex:new Map(),items:[]};let dim=bounds(data,stats);
+meta={...stats,...dim};
+for(let p of data){
+let vao=g.createVertexArray(),buffers=[];g.bindVertexArray(vao);
+let bind=(arr,attr,n)=>{let b=g.createBuffer(),type=attr<0?g.ELEMENT_ARRAY_BUFFER:g.ARRAY_BUFFER;buffers.push(b);g.bindBuffer(type,b);g.bufferData(type,arr,g.STATIC_DRAW);if(attr>=0){g.enableVertexAttribArray(attr);g.vertexAttribPointer(attr,n,g.FLOAT,false,0,0)}};
+bind(p.P,0,3);bind(p.ix,-1);if(p.uv)bind(p.uv,1,2);if(p.color)bind(p.color,2,3*p.color.length/p.P.length);
+scene.items.push({vao,buffers,count:p.ix.length,color:!!p.color,id:p.uv?p.imageId:null,base:p.factor.slice(0,3),dots:p.points});g.bindVertexArray(null)}
+check(!g.getError(),'Телефону не хватило памяти на сетку. Попробуй скан одной комнаты.');
+for(let id of rasters){
+let url;
+try{let img=new Image();url=URL.createObjectURL(mesh.image(id));await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+let tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);
+let a=img.width,b=img.height,k=min(1,g.getParameter(g.MAX_TEXTURE_SIZE)/max(a,b),sqrt(8600000/(rasters.size*a*b)));
+let source=img;
+if(k<1){source=document.createElement('canvas');source.width=max(1,floor(a*k));source.height=max(1,floor(b*k));source.getContext('2d').drawImage(img,0,0,source.width,source.height)}
+g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,source);
+g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.generateMipmap(g.TEXTURE_2D);
+check(!g.getError(),'Текстура');scene.tex.set(id,tex);meta.images.push(a+'×'+b);
+if(source!==img)source.width=source.height=1;
+}catch(err){meta.bad++}finally{if(url)URL.revokeObjectURL(url)}}
+let fallback=g.createTexture();g.bindTexture(g.TEXTURE_2D,fallback);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);scene.tex.set(-1,fallback)}
+function axes(a,b){return [[cos(a),0,-sin(a)],[-sin(a)*sin(b),cos(b),-cos(a)*sin(b)],[-sin(a)*cos(b),-sin(b),-cos(a)*cos(b)]]}
+function spanAxis(a){return abs(a[0])*meta.X+abs(a[1])*meta.Y+abs(a[2])*meta.Z}
+function span(cam,r){let [h,v]=axes(cam.yaw,cam.pitch);return 1.075*max(spanAxis(h)/r,spanAxis(v),.04)/cam.zoom}
+function camera(yaw,pitch,cut,walk=false){return {yaw,pitch,cut,walk,zoom:1,focus:[0,walk?min(meta.base+1.415,max(.5,meta.Y*.82)):meta.Y*.5,0]}}
+function draw(q,W,H){
+if(C.width!==W||C.height!==H){C.width=W;C.height=H}
+g.viewport(0,0,W,H);g.clearColor(.092,.099,.117,1);g.clear(g.DEPTH_BUFFER_BIT|g.COLOR_BUFFER_BIT);
+let [h,v,f]=axes(q.yaw,q.pitch),ratio=W/H,l=q.walk?(ratio>1?1.31:.936):2/span(q,ratio);
+g.uniform3fv(loc.focus,q.focus);g.uniform3fv(loc.rightDir,h);g.uniform3fv(loc.upDir,v);g.uniform3fv(loc.frontDir,f);
+g.uniform2f(loc.zoom,l/ratio,l);g.uniform1f(loc.span,max(.01,meta.rad*4));g.uniform1i(loc.walk,q.walk?1:0);g.uniform1f(loc.cut,q.cut>=1?meta.Y+.1:meta.Y*q.cut);
+for(let p of scene.items){
+g.bindVertexArray(p.vao);if(!p.color)g.vertexAttrib3f(2,1,1,1);
+let tex=scene.tex.get(p.id);g.bindTexture(g.TEXTURE_2D,tex||scene.tex.get(-1));
+g.uniform1i(loc.painted,tex||p.color?1:0);g.uniform1i(loc.textured,tex?1:0);g.uniform1i(loc.dots,p.dots?1:0);g.uniform3fv(loc.base,p.base);
+g.drawElements(p.dots?g.POINTS:g.TRIANGLES,p.count,g.UNSIGNED_INT,0)}
+g.bindVertexArray(null)}
+let pointers=new Map(),moving=null,moveX=0,moveZ=0,last=0;
+function release(){moving=null;moveX=moveZ=0;pointers.clear();$('Pad').firstElementChild.style.transform='none'}
+function frameStep(ms){
+frame=0;if(!ready||$('View').hidden)return;
+if(moving){let dt=cl((ms-last)/1000,0,.05),s=cl(meta.rad*.127,.5,1.9)*dt;cam.focus[0]+=s*(moveX*cos(cam.yaw)-moveZ*sin(cam.yaw));cam.focus[2]+=s*(-moveX*sin(cam.yaw)-moveZ*cos(cam.yaw));for(let i of [0,2])cam.focus[i]=cl(cam.focus[i],-meta.rad,meta.rad);update()}
+last=ms;let w=C.clientWidth,h=C.clientHeight,k=min(2,window.devicePixelRatio||1,sqrt((pointers.size?780000:1590000)/max(1,w*h)));
+if(w*h)draw(cam,floor(w*k),floor(h*k))}
+function update(){if(!frame)frame=requestAnimationFrame(frameStep)}
+function level(){
+let value=+$('Cut').value/100;
+if(mode===2){cam.focus[1]=max(.04,meta.Y*value);$('Level').textContent=num(cam.focus[1])+' м'}
+else{cam.cut=value;$('Level').textContent=value>=1?'Весь скан':num(meta.Y*value)+' м'}
+update()}
+function setMode(n,spot){
+mode=n;release();cam=camera(n===0?-.59:0,[.594,PI*.5,.087][n],n===2?1:.64,n===2);
+if(spot){cam.focus[0]=spot[0];cam.focus[2]=spot[2]}
+for(let [i,k] of ['Orbit','Plan','Walk'].entries())$(k).setAttribute('aria-pressed',String(i===n));
+$('Hint').textContent=['Вращай пальцем · Двумя — сдвиг и масштаб','Коснись пола, чтобы встать в этой точке','Слева ходи, справа смотри · Без столкновений'][n];
+$('Options').firstElementChild.textContent=n===2?'Камера':'Срез';
+$('Cut').value=n===2?cl(Math.round(cam.focus[1]/max(.01,meta.Y)*100),2,100):cl(Math.round(100*(meta.base+1.6)/max(.01,meta.Y)),25,79);
+$('Pad').hidden=n!==2;level()}
+for(let [n,k] of ['Orbit','Plan','Walk'].entries())$(k).onclick=()=>setMode(n);
+$('Home').onclick=()=>setMode(mode);$('Cut').oninput=level;
+function pan(a,b){let [u,v]=axes(cam.yaw,cam.pitch),d=span(cam,C.clientWidth/C.clientHeight)/C.clientHeight;
+cam.focus=cam.focus.map((x,j)=>x+d*(-a*u[j]+b*v[j]))}
+C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);let p={x:e.clientX,y:e.clientY,d:0};pointers.set(e.pointerId,p);
+if(mode===2&&e.offsetX<C.clientWidth*.44&&!moving){moving=p;last=performance.now()}update()};
+C.onpointermove=e=>{let p=pointers.get(e.pointerId);if(!p)return;let a=e.clientX-p.x,b=e.clientY-p.y;p.d+=hypot(a,b);
+if(p===moving){let k=max(32,hypot(a,b));moveX=a/k;moveZ=-b/k;$('Pad').firstElementChild.style.transform='translate('+moveX*22+'px,'+(-moveZ*22)+'px)';update();return}
+if(mode!==2&&pointers.size===2){let o=[...pointers.values()].find(x=>x!==p);o.d=p.d=50;let dist=hypot(o.x-p.x,o.y-p.y);if(dist>3)cam.zoom=cl(cam.zoom*hypot(o.x-e.clientX,o.y-e.clientY)/dist,.3,19);pan(a*.5,b*.5)}
+else if(mode===1)pan(a,b);
+else{cam.yaw-=a*.008;cam.pitch=cl(cam.pitch+(mode===2?b:-b)*.007,-1.47,1.555)}
+p.x=e.clientX;p.y=e.clientY;update()};
+C.onpointerup=C.onpointercancel=e=>{let p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);
+if(p===moving){moving=null;moveX=moveZ=0;$('Pad').firstElementChild.style.transform='none'}
+if(e.type==='pointerup'&&p.d<7&&mode===1&&pointers.size===0){let s=span(cam,C.clientWidth/C.clientHeight)/C.clientHeight;setMode(2,[cam.focus[0]+(e.offsetX-C.clientWidth/2)*s,0,cam.focus[2]+(e.offsetY-C.clientHeight/2)*s])}update()};
+C.onwheel=e=>{e.preventDefault();cam.zoom=cl(cam.zoom*Math.exp(-e.deltaY*.001),.3,19);update()};
+window.addEventListener('resize',update);window.addEventListener('blur',release);
+new ResizeObserver(update).observe($('Viewport'));
+
+
+function size(){return [meta.X,meta.Z,meta.Y].map(num).join(' × ')+' м'}
+function tex(){return meta.ref?meta.images.length+' из '+meta.ref+(meta.col?' + цвет':''):meta.col?'Цвет вершин':'Нет текстур'}
+function showError(s){ready=false;$('Intro').hidden=false;$('View').hidden=$('Out').hidden=true;$('Err').hidden=false;$('Err').textContent=s;$('Btn').textContent='Выбрать другой GLB'}
+$('Input').onchange=async e=>{
+let file=e.target.files?.[0];if(!file||loading)return;
+loading=true;e.target.value='';e.target.disabled=true;$('Err').hidden=true;
+try{
+$('Btn').textContent='Читаю модель…';await wait();init();
+check(file.size<260*1024*1024,'Нужен скан до 260 МБ. Для начала возьми одну комнату.');
+let mesh=await parse(await file.arrayBuffer());$('Btn').textContent='Проверяю сетку и текстуры…';await wait();dispose();
+await prepare(mesh);mesh=null;meta.mb=(file.size/1e6).toFixed(1).replace('.',',');meta.bytes=file.size;
+$('Label').textContent=file.name;
+$('Stats').replaceChildren();
+for(let [n,v] of [['Габариты скана',size()],['Файл GLB',meta.mb+' МБ'],[meta.tri?'Треугольники':'Точки',fmt(meta.tri||meta.pts)],['Текстуры',tex()]]){let box=document.createElement('div'),lab=document.createElement('span'),val=document.createElement('strong');lab.className='micro';lab.textContent=n;val.textContent=v;box.append(lab,val);$('Stats').append(box)}
+$('View').hidden=false;$('Intro').hidden=true;$('Load').hidden=!meta.bad;$('Load').textContent='Часть текстур не открылась';
+ready=true;setMode(0);window.scrollTo(0,0)
+}catch(err){dispose();showError('Не удалось открыть модель. '+err.message+' Пришли скрин этого сообщения.')}
+finally{e.target.disabled=false;loading=false}};
+$('Reset').onclick=()=>{release();ready=false;dispose();$('View').hidden=true;$('Intro').hidden=false;$('Btn').textContent='Выбрать файл GLB ↗'};
+function report(){
+let d=document.createElement('canvas');d.width=1200;d.height=1920;let c=d.getContext('2d'),cream='#faf6eb',gold='#ffd098',sub='#bbbbbf';
+function txt(s,x,y,px,col=cream,weight=500,width=1100){c.fillStyle=col;c.font=weight+' '+px+'px -apple-system,Arial,sans-serif';c.fillText(String(s),x,y,width)}
+c.fillStyle='#111216';c.fillRect(0,0,1200,1920);
+txt('KODA MUSIC',48,73,42,cream,800);txt('LiDAR    /    GLB     +     '+meta.mb+' МБ',820,68,24,gold,500,329);
+txt('Габариты скана',48,147,25,sub);txt(size(),48,207,48,gold,600,700);
+txt('Текстуры',806,147,25,sub);txt(tex(),806,207,39,cream,500,342);
+txt(fmt(meta.v)+' вершин     /     '+fmt(meta.tri)+' треугольников     /     Частей сетки — '+meta.parts,48,268,27,cream);
+txt('Вырожденных граней — '+fmt(meta.deg)+'     /     UV — '+(meta.uv?'есть':'нет')+'     /     Цвет вершин — '+(meta.col?'есть':'нет'),48,310,25,sub);
+txt('Размеры текстур    '+(meta.images.slice(0,6).join('   ·   ')||'—'),48,351,25,sub);
+let cut=cl((meta.base+1.55)/max(meta.Y,.01),.24,.77);
+function shot(q,x,y,w,h,caption,scale=false){
+draw(q,w,h);c.drawImage(C,x,y,w,h);txt(caption,x,y-15,23,sub,500,w);
+if(scale){let meters=span(q,w/h)/h,k=[.1,.2,.5,1,2,5,10,20,50,100].filter(i=>i/meters<w*.24).pop()||.1;
+c.fillStyle=gold;c.fillRect(x+23,y+h-28,k/meters,4);txt(String(k).replace('.',',')+' м',x+23,y+h-42,21,gold)}}
+shot(camera(0,PI/2,cut),48,424,1104,560,'01    План сверху   /   срез на '+num(meta.Y*cut)+' м от нижней точки',true);
+shot(camera(-.66,.61,cut),48,1051,540,320,'02    Обзор со срезом');
+shot(camera(2.48,.61,cut),612,1051,540,320,'03    Обратный ракурс');
+shot(camera(.16,.18,1),48,1437,540,320,'04    Полная высота');
+shot(cam,612,1437,540,320,'05    Твой ракурс');
+txt('Габариты включают все попавшие в скан объекты. Это не обмер помещения.',48,1823,26,sub);
+txt('Тёмные области на срезе могут быть пустотами. Сверь проёмы с реальной планировкой.',48,1866,23,sub);
+return d}
+$('Report').onclick=async()=>{
+if(!ready||loading)return;release();loading=true;$('Report').textContent='Готовлю виды…';await wait();
+try{let out=report(),blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.924));check(blob,'Не хватило памяти на изображение.');out.width=out.height=1;
+reportFile=new File([blob],'KODA-scan.jpg',{type:'image/jpeg'});
+let pic=$('Image');if(pic.src.startsWith('blob:'))URL.revokeObjectURL(pic.src);pic.src=URL.createObjectURL(blob);
+$('View').hidden=true;$('Out').hidden=false;$('ShareHelp').textContent='';window.scrollTo(0,0)
+}catch(err){$('Load').hidden=false;$('Load').textContent=err.message;update()}
+finally{loading=false;$('Report').textContent='Собрать отчёт ↗'}};
+$('Share').onclick=async()=>{let options={files:[reportFile]};
+if(navigator.canShare?.(options)){try{await navigator.share(options);return}catch(e){if(e.name==='AbortError')return}}
+$('ShareHelp').textContent='Зажми картинку и выбери «Сохранить в Фото». Можно также отправить скриншот.';
+let a=document.createElement('a');a.download='KODA-scan.jpg';a.href=$('Image').src;a.click()};
+$('Back').onclick=()=>{$('View').hidden=false;$('Out').hidden=true;window.scrollTo(0,0);update()};
+C.addEventListener('webglcontextlost',e=>{e.preventDefault();showError('Браузер освободил память 3D. Обнови страницу и открой скан заново.')});
+})();
+</script></body></html>
