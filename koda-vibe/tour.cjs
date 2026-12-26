@@ -96,7 +96,14 @@ const tap=id=>p.locator('#'+id).tap()
 await take('cover');await tap('demo')
 await p.waitForFunction(()=>+document.getElementById('walk').dataset.m>2)
 await tap('auto')
-await tap('mapBtn');await take('map');await p.locator('#points button').nth(1).tap()
+await tap('mapBtn');await take('map')
+const marker=await p.evaluate(()=>{
+let el=document.getElementById('plan'),ctx=el.getContext('2d')
+let px=ctx.getImageData(878,100,1,1).data
+return px[0]>230&&px[1]>161&&px[2]<160
+})
+if(!marker)errors.push('Missing gate marker')
+await p.locator('#points button').nth(1).tap()
 await take('avenue')
 if(safari){await p.setViewportSize({width:932,height:430});await p.waitForTimeout(620)}
 const jump=async v=>p.evaluate(v=>{let e=document.getElementById('rail');e.value=v;e.dispatchEvent(new Event('input'))},v)
