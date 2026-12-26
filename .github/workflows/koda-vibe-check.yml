@@ -1,0 +1,20 @@
+name: KODA VIBE browser check
+on:
+  push:
+    paths:
+      - 'koda-vibe/index.html'
+      - 'koda-vibe/check.cjs'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --ignore-scripts --no-save playwright@1.56.1
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          node koda-vibe/check.cjs
