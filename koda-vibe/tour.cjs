@@ -1,3 +1,5 @@
+if(!require('node:fs').existsSync(__dirname+'/approach.html'))require('./build-street.cjs')
+else {
 const {chromium,webkit}=require('playwright')
 const link='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/tour.html'
 async function check(safari){
@@ -66,3 +68,5 @@ await p.evaluate(pose=>window.previewPose(...pose),pose);await take(n)}
 if(!live||errors.length)throw Error('Live check '+name+' '+errors.join(' ').slice(0,250))
 }finally{await b.close()}}
 Promise.allSettled([check(false),check(true)]).then(rs=>{for(let r of rs)if(r.status==='rejected'){console.log('ERROR',r.reason);process.exitCode=1}})
+
+}
