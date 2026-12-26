@@ -103,6 +103,7 @@ float h=dot(V,f),z=rot.z*h+V.y*rot.w;gl_Position=vec4(vec2(dot(V,r),rot.z*V.y-h*
 shader(gl.FRAGMENT_SHADER,`
 precision highp float;
 varying vec3 C,T,V;
+uniform vec3 eye;
 uniform sampler2D atlas;
 float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 u=fract(p);u=u*u*(3.-2.*u);vec2 i=floor(p);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y);}
@@ -122,7 +123,9 @@ vec2 grid=vec2(mod(k,4.),3.-floor(k*.25));
 vec2 tex=(grid+.011+.978*fract(T.xy))*.25;
 vec4 o=texture2D(atlas,tex,-.45);
 if(o.a<.39)discard;
-rgb*=o.rgb;}
+rgb*=o.rgb;
+if(k>=8.&&k<=10.){vec2 u=(V+eye).xz;float leaf=noise(u*.63)*.48+.34*noise(u*2.)+.18*noise(u*6.);float g=noise(u*.156+vec2(0.,2.));rgb*=mix(vec3(.67,.713,.794),vec3(1.135,1.077,.965),smoothstep(.42,.88,leaf+g*.37));}
+}
 float fog=1.-exp(-.0038*l-.000056*l*l);
 rgb=mix(rgb,haze,fog);
 rgb+=vec3(.32,.213,.086)*pow(sun,22.)*smoothstep(.0,30.,l);
@@ -177,7 +180,7 @@ let tm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tm);gl.pixelStorei(gl.UNP
 
 let bins=new Map(),W=[1,1,1],warm=[1,.94,.84],cold=[.678,.756,.85],iron=[.16,.19,.22],light=[.94,.885,.741],ink=[.072,.09,.11],gold=[1,.72,.24],ivory=[.97,.958,.882],mul=(c,f)=>c.map(x=>x*f)
 function quad(a,b,c,d,col=W,k=-1,m=1,n=1,shade=1){
-let x=floor((a[0]+c[0])/90),z=floor((a[2]+c[2])/90),key=k===-2?'sky':x+','+z
+let x=floor((a[0]+c[0])/180),z=floor((a[2]+c[2])/180),key=k===-2?'sky':x+','+z
 if(!bins.has(key))bins.set(key,[])
 let v=bins.get(key)
 for(let i of [0,1,2,0,2,3]){
@@ -261,8 +264,12 @@ for(let i of [-1,1]){box(i*2.08,.01,-5.62,.26,1.11,10.44,iron);box(i*2.08,1.12,-
 box(0,.01,-10.51,4.24,1.11,.22,iron);box(0,2.824,-5.61,4.55,.18,10.75,iron)
 for(let z of [-.691,-4.88,-9.991])for(let i of [-1,1])box(i*2.08,1.11,z,.13,1.75,.13,iron)
 wall(2.16,-.271,-2.16,-.271,2.28,.633,W,4)
-box(1.43,0,2.78,.16,3.431,.161,iron);box(1.43,1.922,2.78,2.18,1.15,.151,iron);wall(.36,2.695,2.50,2.695,1.947,1.102,W,4)
-for(let k of [-1,1]){wall(1.415+k*.08,2.76,1.43+k*.4,2.76,3.32,.52,[.898,.085,.056]);box(1.43+k*.31,3.35,2.754,.165,.49,.04,[.91,.094,.084])}
+box(1.43,0,4.68,.16,3.339,.161,iron);box(1.43,1.922,4.68,2.18,1.15,.151,iron);wall(.36,4.595,2.50,4.595,1.947,1.102,W,4)
+for(let k of [-1,1]){
+let red=[.956,.132,.093],a=1.43
+quad([a+k*.51,3.31,4.64],[a+k*.302,3.31,4.64],[a+k*.219,3.725,4.64],[a+k*.318,3.977,4.64],red)
+quad([a,3.35,4.64],[a,3.635,4.64],[a+k*.318,3.977,4.64],[a+k*.27,3.671,4.64],red)
+box(a+k*.40,3.317,4.64,.321,.086,.057,red)}
 function tree(x,z,h,k){
 let r=h*.533
 for(let a of [R()*.38,1.54+R()*.47]){
@@ -313,7 +320,7 @@ bins.clear()
 const U=n=>gl.getUniformLocation(prog,n),eye=U('eye'),rot=U('rot'),lens=U('lens'),loc=['p','c','t'].map(n=>gl.getAttribLocation(prog,n))
 for(let l of loc)gl.enableVertexAttribArray(l)
 gl.enable(gl.DEPTH_TEST)
-let active=false,d=0,yaw=.24,bend=0,pitch=-.057,rate=1,auto=false,move=0,vel=0,drag=null,stamp=0,quality=1,slow=0,open=false,finished=false,dirty=true,walktime=0,lastText='',wasAuto=false
+let active=false,d=0,yaw=.301,bend=0,pitch=.178,rate=1,auto=false,move=0,vel=0,drag=null,stamp=0,quality=1,slow=0,open=false,finished=false,dirty=true,walktime=0,lastText='',wasAuto=false
 function resize(){
 const {width:w,height:h}=canvas.getBoundingClientRect();if(!w||!h)return
 let k=min(devicePixelRatio||1,2.1,Math.sqrt(1460000/(w*h)))*quality
@@ -332,7 +339,7 @@ gl.uniform3f(eye,x,h,z);gl.uniform4f(rot,sin(a),cos(a),cos(pitch),sin(pitch))
 for(let o of parts){let u=o.x-x,v=o.z-z;if(hypot(u,v)>306||u*sin(a)+v*cos(a)<-82)continue
 gl.bindBuffer(gl.ARRAY_BUFFER,o.id);for(let i=0;i<3;i++)gl.vertexAttribPointer(loc[i],3,gl.FLOAT,false,36,12*i)
 gl.drawArrays(gl.TRIANGLES,0,o.n)}
-dirty=false}
+$('walk').dataset.tiles=parts.filter(o=>hypot(o.x-x,o.z-z)<76&&o.n>0).length;dirty=false}
 const stages=[[0,'Выход № 6','Перово','На тротуар у выхода № 6'],[10,'2-я Владимирская','2-я Владимирская','Прямо, дорога справа'],[389,'Федеративный проспект','Федеративный проспект','К пешеходному переходу'],[417,'Переход','Федеративный проспект','Прямо через проспект'],[444,'Дальше по 2-й Владимирской','2-я Владимирская','Прямо до Металлургов'],[660,'Остановка','Улица Металлургов','К переходу за остановкой'],[705,'Переход','Улица Металлургов','Перейди улицу, затем налево'],[730,'Поворот налево','Улица Металлургов','Налево, мимо углового дома'],[779,'Во двор','Металлургов, 5','Направо между домами'],[807,'К дому № 5','Двор','Налево вдоль дома № 5'],[849,'Второй подъезд','Металлургов, 5','Подъезд 2 · точка примерная']]
 const checkpoints=[[0,'Перово · выход 6'],[386,'Федеративный проспект'],[659,'Остановка «Улица Металлургов»'],[697,'Переход и поворот налево'],[777,'Поворот во двор'],[842,'Металлургов, 5 · подъезд 2']]
 function map(big=false){
