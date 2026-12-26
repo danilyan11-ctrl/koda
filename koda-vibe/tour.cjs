@@ -22,7 +22,7 @@ const go=async label=>{await tap('place');await action(label);await p.waitForSel
 const act=async label=>{await tap('menu');await action(label)}
 await take('start')
 await tap('go')
-await take('lounge')
+await take('lounge');await tap('place');await take('plan');await tap('close')
 await act('Открыть шкаф');await act('Закрыть шкаф')
 await act('Сесть на диван');await act('Приставка');await action('Удар');await tap('close');await act('Встать')
 await act('Закрыть дверь A');await act('Открыть дверь A')
@@ -33,7 +33,7 @@ await go('Mix Room B');await take('B')
 await act('Клавиши');await p.locator('[aria-label="MIDI 61"]').tap();await tap('close')
 await tap('light');await go('Курилка');await take('end');await act('Закрыть курилку');await p.waitForTimeout(1200);await act('Открыть курилку');await act('Покурить');await act('Потушить');await act('Отойти')
 await tap('place');await action('Экскурсия');await p.waitForSelector('#kv[data-room="Вход"]')
-await tap('use');await go('Гостиная');await p.keyboard.down('KeyW');await p.waitForTimeout(760);await p.keyboard.up('KeyW')
+await take('stairs');await tap('use');await go('Гостиная');await p.keyboard.down('KeyW');await p.waitForTimeout(760);await p.keyboard.up('KeyW')
 console.log('PASS',name,'interactions')
 if(!live||errors.length)throw Error('Live check '+name+' '+errors.join(' ').slice(0,250))
 }finally{await b.close()}}
