@@ -76,7 +76,18 @@ p.on('pageerror',err=>{errors.push(err.message);console.log('ERROR',name,String(
 p.setDefaultTimeout(15500)
 let live=false
 const take=async n=>{await p.waitForTimeout(540);let s=(await p.screenshot({type:'jpeg',quality:81})).toString('base64')
-for(let i=0;i<s.length;i+=3400)console.log('IMG'+name+n+'#'+s.slice(i,i+3400)+'#END')}
+for(let i=0;i<s.length;i+=3400)console.log('IMG'+name+n+'#'+s.slice(i,i+3400)+'#END')
+if(!['cover','map'].includes(n)){
+const [tiles,edges]=await p.evaluate(async jpg=>{
+const img=new Image();img.src='data:image/jpeg;base64,'+jpg;await img.decode()
+let c=document.createElement('canvas');c.width=300;c.height=180;let ctx=c.getContext('2d');ctx.drawImage(img,0,0,300,180)
+let data=ctx.getImageData(10,66,280,56).data,edges=0
+for(let i=0;i<data.length;i+=4){if(Math.abs(data[i]-data[i+4])>17)edges++}
+return [+document.getElementById('walk').dataset.tiles,edges]
+},s)
+console.log('FRAME',name,n,tiles,edges)
+if(tiles<1||edges<55)errors.push('Empty view '+n)
+}}
 const url=link.replace('tour.html','approach.html')
 for(let u of [url,url,'http://127.0.0.1:8765/koda-vibe/approach.html']){
 try{let r=await p.goto(u,{waitUntil:'domcontentloaded',timeout:22000});await p.waitForSelector('#walk[data-ready="1"]',{timeout:14000});live=u===url;console.log('LIVE',name,u,r.status());break}
