@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>KODA VIBE</title><style>body{margin:0;background:#152331;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}body #kv{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:0}</style></head><body><div id="kv">
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><link rel="icon" href="data:,"><title>KODA VIBE</title><style>body{margin:0;background:#152331;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}body #kv{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:0}</style></head><body><div id="kv">
 <style>
 #kv{position:relative;overflow:hidden;height:clamp(345px,70svh,740px);background:#253239;color:#fcf5e5;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;isolation:isolate;border-radius:16px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 @media (orientation:landscape) and (max-height:520px){#kv{height:94svh;min-height:280px}}
@@ -715,8 +715,9 @@ if(!water)mirrorReady=false;if(water&&(!mirrorReady||painted++%3===0)){paint(1,f
 paint(0,water);particles()}
 let mirror,framebuffer,mirrorReady=false,detail=0,painted=0;
 function art(name,id,flag,ww,hh){
-let urls=['./'+name+'.png','https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@bcc60a6e54aa47d7f55aa6cf961f13cd95b916a3/koda-vibe/'+name+'.png'];
-if(!location.hostname.endsWith('githack.com')&&!['localhost','127.0.0.1'].includes(location.hostname))urls.reverse();
+const src='danilyan11-ctrl/koda',key='bcc60a6e54aa47d7f55aa6cf961f13cd95b916a3',path='/koda-vibe/'+name+'.png';
+let urls=['https://raw.githubusercontent.com/'+src+'/'+key+path,'https://cdn.jsdelivr.net/gh/'+src+'@'+key+path,'https://raw.githubusercontent.com/'+src+'/main'+path];
+if(location.hostname.endsWith('githack.com')||['localhost','127.0.0.1'].includes(location.hostname))urls.unshift('./'+name+'.png');
 function next(){if(!urls.length)return;let img=new Image();img.crossOrigin='anonymous';img.onerror=next;
 img.onload=()=>{
 if(img.width<128){next();return}
@@ -727,7 +728,7 @@ b.drawImage(img,img.width*.48,0,img.width*.52,img.height,522,0,532,1024);
 b.drawImage(atlas,0,928,512,96,0,928,512,96);atlas=cv
 }else b.drawImage(img,0,0,ww,hh);
 if(hardware){g.activeTexture(g.TEXTURE0+id);g.bindTexture(g.TEXTURE_2D,textures[id]);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);
-g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cv);g.generateMipmap(g.TEXTURE_2D);g.uniform1f(U(flag),1)}
+g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cv);g.generateMipmap(g.TEXTURE_2D);let ext=g.getExtension('EXT_texture_filter_anisotropic');if(ext&&(id===5||id===3))g.texParameterf(g.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,g.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));g.uniform1f(U(flag),1)}
 root.setAttribute('data-art',String(++detail));mirrorReady=false
 };img.src=urls.shift()}next()}
 if(hardware){

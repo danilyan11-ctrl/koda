@@ -43,17 +43,19 @@ await page.waitForTimeout(4300)
 await take('snow')
 console.log('PASS mobile controls')
 
-const live='https://htmlpreview.github.io/?https://github.com/danilyan11-ctrl/koda/blob/'
+const live='https://htmlpreview.github.io/?https://github.com/danilyan11-ctrl/koda/blob/',release=live+process.env.GITHUB_SHA+'/koda-vibe/index.html'
 let safari
 const run=async(engine,url,name)=>{
 const p=await engine.newPage({viewport:{width:393,height:852},deviceScaleFactor:1,hasTouch:true,isMobile:true})
+p.on('response',resp=>{if(resp.url().includes('png')||resp.status()>=400)console.log('RESOURCE',name,resp.status(),resp.url().slice(0,200))})
 p.on('pageerror',err=>console.log('ERROR',name,String(err).slice(0,200)))
 p.on('console',m=>{if(m.type()==='error')console.log(name,m.text().slice(0,150))})
-p.setDefaultTimeout(22000)
+p.setDefaultTimeout(26000)
 let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:26000})
 console.log('LIVE',name,url,r.status())
 await p.locator('#go').tap()
-await p.waitForSelector('#kv[data-art="4"]',{timeout:24000})
+console.log('VERSION',name,await p.locator('#photo').count())
+await p.waitForSelector('#kv[data-art="4"]',{timeout:32000})
 await p.locator('#walk').tap()
 await p.locator('#places').tap()
 await p.locator('#panel button').filter({hasText:'Пайнвуд'}).tap()
@@ -61,7 +63,7 @@ await p.waitForTimeout(1400)
 console.log('PLAYING',name,await p.locator('#kv').getAttribute('data-art'),await p.locator('#hud').isVisible(),await p.locator('#view').isVisible())
 await p.close()
 }
-let jobs=[run(browser,live+'main/koda-vibe/index.html','chromium')]
+let jobs=[run(browser,release,'chromium'),run(browser,'https://htmlpreview.github.io/?https://raw.githubusercontent.com/danilyan11-ctrl/koda/'+process.env.GITHUB_SHA+'/koda-vibe/index.html','raw')]
 try{safari=await require('playwright').webkit.launch({headless:true,env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'}});jobs.push(run(safari,live+process.env.GITHUB_SHA+'/koda-vibe/index.html','webkit'))}catch(e){console.log('WEBKIT LAUNCH',e.message.slice(0,400))}
 let results=await Promise.allSettled(jobs)
 if(safari)await safari.close()
