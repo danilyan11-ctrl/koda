@@ -17,6 +17,11 @@ await take('start')
 await page.locator('#go').tap()
 await page.waitForTimeout(1000)
 await take('lake')
+await page.locator('#photo').tap()
+await page.waitForSelector('#panel img[src]')
+await page.locator('#close').tap()
+await page.locator('#sit').tap()
+await page.locator('#sit').tap()
 await page.locator('#places').tap()
 await page.locator('#panel button').filter({hasText:'Лес'}).tap()
 await page.waitForTimeout(850)
@@ -37,22 +42,30 @@ await page.setViewportSize({width:393,height:852})
 await page.waitForTimeout(4300)
 await take('snow')
 console.log('PASS mobile controls')
-const main='https://raw.githack.com/danilyan11-ctrl/koda/main/koda-vibe/index.html'
-for (const url of [main,'https://rawcdn.githack.com/danilyan11-ctrl/koda/'+process.env.GITHUB_SHA+'/koda-vibe/index.html','https://htmlpreview.github.io/?https://github.com/danilyan11-ctrl/koda/blob/main/koda-vibe/index.html']){
-try{
-let p=await browser.newPage({viewport:{width:750,height:380},hasTouch:true})
-let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:17000})
-await p.waitForTimeout(2200)
-console.log('LIVE',url,r.status(),await p.title(),(await p.locator('body').innerText()).slice(0,250))
-if((await p.locator('#go').count())===0&&url.includes('githack.com')){
-let link=p.locator('button, a').filter({hasText:/continue|confirm|proceed|open page|visit/i}).first()
-if(await link.count())await link.click({timeout:4000})
-}
-await p.waitForSelector('#go',{timeout:6500})
-await p.locator('#go').tap({timeout:6000})
-await p.waitForTimeout(2200)
-console.log('PLAYING',url,await p.locator('#kv').getAttribute('data-art'),await p.locator('#hud').isVisible())
+
+const live='https://htmlpreview.github.io/?https://github.com/danilyan11-ctrl/koda/blob/'
+let safari
+const run=async(engine,url,name)=>{
+const p=await engine.newPage({viewport:{width:393,height:852},deviceScaleFactor:1,hasTouch:true,isMobile:true})
+p.on('pageerror',err=>console.log('ERROR',name,String(err).slice(0,200)))
+p.on('console',m=>{if(m.type()==='error')console.log(name,m.text().slice(0,150))})
+p.setDefaultTimeout(22000)
+let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:26000})
+console.log('LIVE',name,url,r.status())
+await p.locator('#go').tap()
+await p.waitForSelector('#kv[data-art="4"]',{timeout:24000})
+await p.locator('#walk').tap()
+await p.locator('#places').tap()
+await p.locator('#panel button').filter({hasText:'Пайнвуд'}).tap()
+await p.waitForTimeout(1400)
+console.log('PLAYING',name,await p.locator('#kv').getAttribute('data-art'),await p.locator('#hud').isVisible(),await p.locator('#view').isVisible())
 await p.close()
-}catch(e){console.log('LINK',e.message.slice(0,215))}}
+}
+let jobs=[run(browser,live+'main/koda-vibe/index.html','chromium')]
+try{safari=await require('playwright').webkit.launch({headless:true,env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'}});jobs.push(run(safari,live+process.env.GITHUB_SHA+'/koda-vibe/index.html','webkit'))}catch(e){console.log('WEBKIT LAUNCH',e.message.slice(0,400))}
+let results=await Promise.allSettled(jobs)
+if(safari)await safari.close()
+for(let result of results)if(result.status==='rejected')console.log('LINK FAIL',result.reason.message.slice(0,400))
+if(results.every(r=>r.status==='rejected'))throw Error('Live URL did not load')
 }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})
