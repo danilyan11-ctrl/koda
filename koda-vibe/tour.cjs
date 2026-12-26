@@ -1,4 +1,12 @@
-if(!require('node:fs').existsSync(__dirname+'/approach.html'))require('./build-street.cjs')
+if(!require('node:fs').existsSync(__dirname+'/approach.html')){
+const fs=require('node:fs')
+fs.writeFileSync('entrance.json','[]')
+fetch("https://api.openstreetmap.org/api/0.6/map.json?bbox=37.77815,55.75676,37.77975,55.75771",{headers:{'User-Agent':'KodaPerovoRouteBuilder/1.0 (+https://github.com/danilyan11-ctrl/koda)'},signal:AbortSignal.timeout(22000)}).then(r=>r.json()).then(({elements})=>{
+let doors=elements.filter(o=>o.type==='node'&&(o.tags?.entrance||o.tags?.door)).map(({lat,lon,tags})=>[lat,lon,tags.ref||'',tags.entrance||''])
+fs.writeFileSync('entrance.json',JSON.stringify(doors))
+console.log("Entrances © OpenStreetMap contributors ODbL 1.0",JSON.stringify(doors))
+}).catch(e=>console.log("No entrances",e.message))
+}
 else {
 const {chromium,webkit}=require('playwright')
 const link='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/tour.html'
