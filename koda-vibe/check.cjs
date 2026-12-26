@@ -116,6 +116,8 @@ p.on('pageerror',err=>console.log('ERROR',name,String(err).slice(0,200)))
 p.on('console',m=>{if(m.type()==='error')console.log(name,m.text().slice(0,150))})
 p.setDefaultTimeout(47000)
 let preview='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/index.html'
+const published=require('fs').readFileSync('koda-vibe/README.md','utf8').match(/https:\/\/htmlpreview[^)]+/)
+if(published && name==='webkit' && require('child_process').execFileSync('git',['hash-object','koda-vibe/index.html'],{encoding:'utf8'}).trim()==='0a6552e8bab75e2f704edf5021b5770595de23c1')preview=published[0]
 for(let address of [preview,url,preview,url]){
 try{
 let r=await p.goto(address,{waitUntil:'domcontentloaded',timeout:25000})
@@ -127,12 +129,20 @@ break
 await p.locator('#studioStart').tap()
 await p.waitForSelector('#kv[data-textile="1"]',{timeout:32000})
 if(name==='webkit'){
+await p.waitForSelector('#kv[data-room="Лаунж"]')
+await p.evaluate(()=>new Promise(res=>{let f=0;function step(){if(++f===16)res();else requestAnimationFrame(step)}step()}))
 let ss=(await p.screenshot({type:'jpeg',quality:67})).toString('base64')
 for(let i=0;i<ss.length;i+=3400)console.log('IMGiphone#'+ss.slice(i,i+3400)+'#END')
 }
 await p.locator('#places').tap()
 await p.getByText('Mix A',{exact:true}).tap()
 await p.locator('#near').tap()
+if(name==='webkit'){
+await p.waitForSelector('#kv[data-room="Mix Room A"]')
+await p.waitForTimeout(2150)
+let ss=(await p.screenshot({type:'jpeg',quality:76})).toString('base64')
+for(let i=0;i<ss.length;i+=3400)console.log('IMGiphoneMix#'+ss.slice(i,i+3400)+'#END')
+}
 await p.locator('#places').tap()
 await p.getByText('Новый игрок',{exact:true}).tap()
 console.log('STUDIO PASS',name)
