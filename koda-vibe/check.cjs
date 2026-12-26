@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 ;(async()=>{
 let browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']})
 try{
-let errors=[];let page=await browser.newPage({viewport:{width:852,height:393},deviceScaleFactor:1,isMobile:true,hasTouch:true})
+let errors=[];let page=await browser.newPage({viewport:{width:852,height:393},deviceScaleFactor:.856,isMobile:true,hasTouch:true})
 page.on('pageerror',err=>{errors.push(err.message);console.log('PAGE ERROR',String(err).slice(0,320))})
 page.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,180))})
 const take=async(name)=>{
@@ -106,6 +106,7 @@ await page.waitForTimeout(4300)
 await take('snow')
 if(errors.length)throw Error(errors.join(','));console.log('PASS mobile controls')
 
+await page.close()
 const live='https://htmlpreview.github.io/?https://github.com/danilyan11-ctrl/koda/blob/',release=live+process.env.GITHUB_SHA+'/koda-vibe/index.html'
 let safari
 const run=async(engine,url,name)=>{
@@ -113,11 +114,22 @@ const p=await engine.newPage({viewport:{width:393,height:852},deviceScaleFactor:
 p.on('response',resp=>{if(resp.url().includes('png')||resp.status()>=400)console.log('RESOURCE',name,resp.status(),resp.url().slice(0,200))})
 p.on('pageerror',err=>console.log('ERROR',name,String(err).slice(0,200)))
 p.on('console',m=>{if(m.type()==='error')console.log(name,m.text().slice(0,150))})
-p.setDefaultTimeout(26000)
-let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:26000})
-console.log('LIVE',name,url,r.status())
+p.setDefaultTimeout(47000)
+let preview='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/index.html'
+for(let address of [preview,url,preview,url]){
+try{
+let r=await p.goto(address,{waitUntil:'domcontentloaded',timeout:25000})
+await p.waitForSelector('#studioStart',{timeout:24000})
+console.log('LIVE',name,address,r.status())
+break
+}catch(err){console.log('RETRY',name,address,err.message.slice(0,90))}
+}
 await p.locator('#studioStart').tap()
 await p.waitForSelector('#kv[data-textile="1"]',{timeout:32000})
+if(name==='webkit'){
+let ss=(await p.screenshot({type:'jpeg',quality:67})).toString('base64')
+for(let i=0;i<ss.length;i+=3400)console.log('IMGiphone#'+ss.slice(i,i+3400)+'#END')
+}
 await p.locator('#places').tap()
 await p.getByText('Mix A',{exact:true}).tap()
 await p.locator('#near').tap()
