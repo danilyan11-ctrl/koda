@@ -1,13 +1,3 @@
-if(!require('node:fs').existsSync(__dirname+'/approach.html')){
-const fs=require('node:fs')
-fs.writeFileSync('entrance.json','[]')
-fetch("https://api.openstreetmap.org/api/0.6/map.json?bbox=37.77815,55.75676,37.77975,55.75771",{headers:{'User-Agent':'KodaPerovoRouteBuilder/1.0 (+https://github.com/danilyan11-ctrl/koda)'},signal:AbortSignal.timeout(22000)}).then(r=>r.json()).then(({elements})=>{
-let doors=elements.filter(o=>o.type==='node'&&(o.tags?.entrance||o.tags?.door)).map(({lat,lon,tags})=>[lat,lon,tags.ref||'',tags.entrance||''])
-fs.writeFileSync('entrance.json',JSON.stringify(doors))
-console.log("Entrances © OpenStreetMap contributors ODbL 1.0",JSON.stringify(doors))
-}).catch(e=>console.log("No entrances",e.message))
-}
-else {
 const {chromium,webkit}=require('playwright')
 const link='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/tour.html'
 async function check(safari){
@@ -75,6 +65,38 @@ await p.evaluate(pose=>window.previewPose(...pose),pose);await take(n)}
 }
 if(!live||errors.length)throw Error('Live check '+name+' '+errors.join(' ').slice(0,250))
 }finally{await b.close()}}
-Promise.allSettled([check(false),check(true)]).then(rs=>{for(let r of rs)if(r.status==='rejected'){console.log('ERROR',r.reason);process.exitCode=1}})
 
-}
+async function walk(safari){
+const name=safari?'iOS':'Droid'
+const b=await (safari?webkit.launch({headless:true,env:{...process.env,LIBGL_ALWAYS_SOFTWARE:'1'}}):chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--no-sandbox']}))
+try{
+const p=await b.newPage({viewport:safari?{width:393,height:852}:{width:852,height:393},deviceScaleFactor:1,hasTouch:true,isMobile:true})
+const errors=[]
+p.on('pageerror',err=>{errors.push(err.message);console.log('ERROR',name,String(err).slice(0,360))})
+p.setDefaultTimeout(15500)
+let live=false
+const take=async n=>{await p.waitForTimeout(540);let s=(await p.screenshot({type:'jpeg',quality:81})).toString('base64')
+for(let i=0;i<s.length;i+=3400)console.log('IMG'+name+n+'#'+s.slice(i,i+3400)+'#END')}
+const url=link.replace('tour.html','approach.html')
+for(let u of [url,url,'http://127.0.0.1:8765/koda-vibe/approach.html']){
+try{let r=await p.goto(u,{waitUntil:'domcontentloaded',timeout:22000});await p.waitForSelector('#walk[data-ready="1"]',{timeout:14000});live=u===url;console.log('LIVE',name,u,r.status());break}
+catch(e){console.log('LINK',name,e.message.slice(0,120))}}
+const tap=id=>p.locator('#'+id).tap()
+await take('cover');await tap('demo')
+await p.waitForFunction(()=>+document.getElementById('walk').dataset.m>2)
+await tap('auto')
+await tap('mapBtn');await take('map');await p.locator('#points button').nth(1).tap()
+await take('avenue')
+if(safari){await p.setViewportSize({width:932,height:430});await p.waitForTimeout(620)}
+const jump=async v=>p.evaluate(v=>{let e=document.getElementById('rail');e.value=v;e.dispatchEvent(new Event('input'))},v)
+for(const [m,n] of [[15,'path'],[416,'cross'],[704,'lights'],[740,'street'],[794,'court'],[824,'block'],[856,'entry']]){await jump(m);if(!safari||m===740||m===856)await take(n)}
+await tap('auto');await p.waitForSelector('#end:visible')
+await take('arrive')
+if(!(await p.locator('#end a').getAttribute('href')).endsWith('/koda-vibe/tour.html'))throw Error('Missing tour')
+await tap('again');await tap('speed')
+await p.keyboard.down('ArrowDown');await p.waitForTimeout(1600);await p.keyboard.up('ArrowDown')
+await p.waitForFunction(()=>+document.getElementById('walk').dataset.m<844)
+if(!live||errors.length)throw Error('Street test '+name+' '+errors.join(' ').slice(0,250))
+console.log('PASS',name,'walking, checkpoints, rotate, arrival, reverse')
+}finally{await b.close()}}
+Promise.allSettled([walk(false),walk(true)]).then(rs=>{for(let r of rs)if(r.status==='rejected'){console.log('ERROR',r.reason);process.exitCode=1}}).then(()=>Promise.allSettled([check(false),check(true)])).then(rs=>{for(let r of rs)if(r.status==='rejected'){console.log('ERROR',r.reason);process.exitCode=1}})
