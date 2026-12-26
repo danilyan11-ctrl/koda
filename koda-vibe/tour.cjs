@@ -20,6 +20,17 @@ const tap=id=>p.locator('#'+id).tap()
 const action=label=>p.locator('#list button').filter({hasText:label}).first().tap()
 const go=async label=>{await tap('place');await action(label);await p.waitForSelector('#kv[data-room="'+label+'"]')}
 const act=async label=>{await tap('menu');await action(label)}
+const checkSize=async(width,height)=>{
+await p.setViewportSize({width,height})
+await p.waitForTimeout(620)
+let m=await p.evaluate(()=>{
+let view=document.getElementById('view'),{width:w,height:h}=view.getBoundingClientRect(),gl=view.getContext('webgl'),pr=gl.getParameter(gl.CURRENT_PROGRAM),[fx,fy]=gl.getUniform(pr,gl.getUniformLocation(pr,'lens'))
+return [w,h,view.width,view.height,fx*w/(fy*h),360/Math.PI*Math.atan(1/Math.min(fx,fy))]})
+console.log("PASS sizing",name,...m)
+if(Math.abs(m[4]-1)>.003||m[5]>84||m[5]<68||Math.abs(m[0]/m[1]*m[3]/m[2]-1)>.009||Math.abs(width-m[0])>2||Math.abs(height-m[1])>2)throw Error('Projection '+JSON.stringify(m))
+}
+await checkSize(393,852);await checkSize(852,393)
+if(safari)await checkSize(393,852)
 await take('start')
 await tap('go')
 await take('lounge');await tap('place');await take('plan');await tap('close')
@@ -27,6 +38,9 @@ await act('Открыть шкаф');await act('Закрыть шкаф')
 await act('Сесть на диван');await act('Приставка');await action('Удар');await tap('close');await act('Встать')
 await act('Закрыть дверь A');await act('Открыть дверь A')
 await go('Mix Room A');await take('A')
+await act('Взгляд на вход');await take('reverse')
+if(safari){await checkSize(932,430);await take('turn');await checkSize(393,852)}
+await go('Mix Room A')
 await act('За компьютер');await act('Пульт');await action('Запустить сессию');await act('Встать')
 await act('Микрофон');await p.waitForSelector('button.wide.light');if(!safari){await action('Включить микрофон');await p.waitForSelector('text=Выключить микрофон');console.log('PASS synthetic mic')};await tap('close')
 await act('Закрыть дверь B');await p.waitForTimeout(900);await act('Открыть дверь B');await p.waitForTimeout(800)
@@ -43,7 +57,7 @@ const r=await route.fetch()
 const body=(await r.text()).replace('studioBuild();resize();render();', 'studioBuild();resize();render();window.previewPose=(a,b,c,d)=>{visit(2);moveTo([a,b,c,d]);doors[1].f=doors[1].goal=0;refresh();deadline=0};')
 await route.fulfill({response:r,body})})
 await p.goto(url)
-for(let [n,...pose] of [['doorB',12.369,2.667,1.63,.029],['coat',-1.773,-.739,-.48,-.093],['duct',.14,.875,1.532,-.129],['deskB',15.356,2.568,.07,-.294]]){
+for(let [n,...pose] of [['doorB',12.369,2.667,1.63,.029],['right',9.65,2.52,-.65,-.102],['left',9.63,1.793,-2.496,-.108],['deskB',15.356,2.568,.07,-.294]]){
 await p.evaluate(pose=>window.previewPose(...pose),pose);await take(n)}
 }
 if(!live||errors.length)throw Error('Live check '+name+' '+errors.join(' ').slice(0,250))
