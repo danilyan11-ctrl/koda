@@ -29,12 +29,23 @@ await act('Закрыть дверь A');await act('Открыть дверь A'
 await go('Mix Room A');await take('A')
 await act('За компьютер');await act('Пульт');await action('Запустить сессию');await act('Встать')
 await act('Микрофон');await p.waitForSelector('button.wide.light');if(!safari){await action('Включить микрофон');await p.waitForSelector('text=Выключить микрофон');console.log('PASS synthetic mic')};await tap('close')
+await act('Закрыть дверь B');await p.waitForTimeout(900);await act('Открыть дверь B');await p.waitForTimeout(800)
 await go('Mix Room B');await take('B')
 await act('Клавиши');await p.locator('[aria-label="MIDI 61"]').tap();await tap('close')
 await tap('light');await go('Курилка');await take('end');await act('Закрыть курилку');await p.waitForTimeout(1200);await act('Открыть курилку');await act('Покурить');await act('Потушить');await act('Отойти')
 await tap('place');await action('Экскурсия');await p.waitForSelector('#kv[data-room="Вход"]')
-await take('stairs');await tap('use');await go('Гостиная');await p.keyboard.down('KeyW');await p.waitForTimeout(760);await p.keyboard.up('KeyW')
+await take('stairs');await tap('use');await act('Сесть на скамью');await take('bench');await act('Встать');await go('Гостиная');await p.keyboard.down('KeyW');await p.waitForTimeout(760);await p.keyboard.up('KeyW')
 console.log('PASS',name,'interactions')
+if(!safari){
+const url='http://127.0.0.1:8765/koda-vibe/tour.html'
+await p.route(url,async route=>{
+const r=await route.fetch()
+const body=(await r.text()).replace('studioBuild();resize();render();', 'studioBuild();resize();render();window.previewPose=(a,b,c,d)=>{visit(2);moveTo([a,b,c,d]);doors[1].goal=0};')
+await route.fulfill({response:r,body})})
+await p.goto(url)
+for(let [n,...pose] of [['doorB',12.369,2.667,1.63,.029],['coat',-1.773,-.739,-.48,-.093],['duct',.14,.875,1.532,-.129],['deskB',15.356,2.568,.07,-.294]]){
+await p.evaluate(pose=>window.previewPose(...pose),pose);await take(n)}
+}
 if(!live||errors.length)throw Error('Live check '+name+' '+errors.join(' ').slice(0,250))
 }finally{await b.close()}}
 Promise.allSettled([check(false),check(true)]).then(rs=>{for(let r of rs)if(r.status==='rejected'){console.log('ERROR',r.reason);process.exitCode=1}})

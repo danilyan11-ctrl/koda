@@ -115,6 +115,7 @@ vec2 coord=P.xz+P.y*vec2(.71,.91);
 float grit=texture2D(grain,coord*.91).r-.5;
 float w=worklight;
 float X=P.x,Z=P.z,Y=P.y;
+if(X< -3.146){P.x=-6.22-X;X=P.x;}
 float lounge=1.-smoothstep(6.32,7.12,X),b=smoothstep(13.33,13.78,X),backroom=smoothstep(17.14,17.62,X);
 float cloud=1.-lounge-b;
 float glow=spot((P-vec3(2.46,1.55,3.77))*vec3(1.8,1.5,1.6));
@@ -124,6 +125,9 @@ float blue=spot((P-vec3(11.67,1.48,.674))*1.67);
 vec3 lit=vec3(.393,.354,.386);
 lit+=lounge*(vec3(.44,.34,.29)*spot((P-vec3(3.2,2.52,2.24))*.425)+vec3(.24,.62,.7)*glow*1.95+vec3(1.7,.48,.12)*amber*1.44+vec3(.34,.26,.17)*spot((P-vec3(-1.6,1.8,.89))*.75));
 lit+=vec3(.32,.54,.48)*spot((P-vec3(4.229,2.46,-1.34))*.88);
+lit+=vec3(.39,.425,.453)*spot((P-vec3(-1.59,3.54,-3.39))*.71);
+lit+=vec3(.61,.428,.216)*spot((P-vec3(-3.06,1.42,-.036))*1.76);
+lit+=vec3(.023,.102,.68)*spot(vec2((Y-2.37)*3.,(Z-.53)*4.))*smoothstep(-.4,.86,X)*(1.-smoothstep(5.1,6.12,X));
 lit+=cloud*(vec3(.49,.1,.79)*spot((P-vec3(11.7,2.6,2.92))*.46)+vec3(.1,.38,.91)*spot((P-vec3(10.7,2.64,.51))*.62)+vec3(.97,.03,.77)*neon*1.38+vec3(.02,.53,1.48)*blue+vec3(.27,.09,.16)*spot((P-vec3(8.35,2.29,1.984))*.67));
 lit+=b*(vec3(.96,.24,.086)*spot((P-vec3(16.84,1.76,2.21))*.76)+vec3(.15,.43,.75)*spot((P-vec3(14.71,1.31,3.623))*.85)+vec3(.53,.19,.04)*spot((P-vec3(15.4,1.92,.687))*.81));
 lit+=b*vec3(.85,.08,.019)*spot((P-vec3(17.021,1.569,.363))*2.48);
@@ -137,7 +141,10 @@ if(k==25.){
 float grain1=texture2D(grain,vec2(coord.x*.33,coord.y*6.)).r;
 a*=.82+grain1*.34+.062*sin(coord.y*207.+5.*grain1);}
 if(k==26.)a*=.65+.65*abs(sin(D.y*8.+D.x*2.7));
-if(k==33.)return vec3(.12,.14,.18)+.14*lit+.041*sin(P.y*8.+D.z*4.);
+if(k==33.){
+vec3 R=normalize(D+vec3(.0,.125,.0));
+float q=R.y-.39*R.z;
+return vec3(.087,.132,.18)+lit*.215+vec3(.276,.127,.372)*smoothstep(.38,.56,q)+vec3(.19,.22,.33)*spot(vec2((q+.214)*26.,0.));}
 if(k==27.)return a;
 if(k==28.||k==29.||k==32.){
 a*=texture2D(studioMap,uv).rgb;
@@ -168,7 +175,7 @@ a+=grit*(k==22.?.128:.069);
 if(k==24.||k==30.)a+=.12*lit*pow(1.-abs(D.y),3.);
 a+=vec3(.036,.105,.12)*glow+vec3(.104,.025,.006)*amber;
 return clamp((a-.21)*1.13+.204+vec3(.018,.021,.036),0.,1.);}
-void main(){gl_FragColor=vec4(interior(pos,normalize(pos-eye)),1.);}`);
+void main(){gl_FragColor=vec4(interior(pos,normalize(pos-eye)),abs(id-33.)<.5?.24:1.);}`);
 g.linkProgram(program);if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program));g.useProgram(program);
 loc=['p','info','c'].map(n=>g.getAttribLocation(program,n));
 function texture(i,name,ww,hh,draw,repeat=true){
@@ -189,6 +196,15 @@ b.fillStyle='#eee';b.fillRect(0,0,2048,2048);
 b.save();b.translate(1152,0);b.scale(1024/24,128);
 for(let [x,z,w,d,a] of shades){
 b.fillStyle='rgba(0,0,0,'+a+')';b.shadowColor='rgba(0,0,0,.92)';b.shadowBlur=18;b.fillRect(x-w*.5,z-d*.5,w,d)}
+b.restore();
+b.save();
+b.fillStyle='#201c28';b.fillRect(1028,790,643,222);
+b.fillStyle='#fcf7f1';b.textAlign='center';b.font='bold 92px Arial,sans-serif';b.fillText('СТУДИЯ B',1263,932,395);
+b.strokeStyle=b.fillStyle;b.lineWidth=7;b.lineCap='round';
+b.beginPath();b.moveTo(1489,825);b.lineTo(1489,980);b.stroke();
+b.beginPath();b.arc(1574,896,48,0,PI);b.moveTo(1574,945);b.lineTo(1574,969);b.moveTo(1549,969);b.lineTo(1599,969);b.stroke();
+for(let j of [855,897]){b.beginPath();b.arc(1574,j,27,0,tau);b.fill()}b.fillRect(1547,855,54,42);
+b.fillStyle='#201c28';for(let j=0;j<4;j++)b.fillRect(1555,848+12*j,38,5);
 b.restore();
 for(let i=0;i<8;i++){
 b.save();b.translate(i%4*512,1024+floor(i/4)*512);
@@ -271,8 +287,8 @@ for(let i=0;i<4;i++){let j=(i+1)%4;Q(P[i],P[j],T[j],T[i],c.map(v=>v*[.87,.69,.78
 if(top)Q(...T,c,id,W*.11,D*1.7)
 }
 
-let refresh,moving;
-const doors=[[7.14,2.224,.942,-1],[13.56,2.127,.906,-1],[17.582,.699,.865,1],[5.563,.689,.583,-1]].map(([x,z,l,s],i)=>({p:[x,z],s,l,c:i===3,f:i<3?1:0,goal:i<3?1:0}));
+let refresh,moving,glass;
+const doors=[[7.14,3.166,.942,1],[13.56,2.127,.906,-1],[17.582,.699,.865,1],[5.563,.689,.583,-1]].map(([x,z,l,s],i)=>({p:[x,z],s,l,dir:i===0?-1:1,c:i===3,f:i<3?1:0,goal:i<3?1:0}));
 const solids=[],shades=[],rooms=[],flares=[];
 let inBuilding,buildingLight,studioBuilt=false;
 function studioBuild(){
@@ -367,25 +383,77 @@ for(;l<shades.length;l++){let a=shades[l];a[0]=dx+(a[0]-x)*sx;a[1]=dz+(a[1]-z)*s
 function passage(a,b,z,w,c=plaster){
 room(a,z-w/2,b,z+w/2);for(let f of [-1,1])wall(a,z+f*w/2,b,z+f*w/2,c);
 B((a+b)/2,2.13,z,b-a,.545,w,c)}
-// Landing and coat rack
-room(-3.11,-1.7,-.85,1.42);wall(-3.11,-1.7,-3.11,1.42);wall(-3.11,1.42,-.85,1.42);
+// Stairwell and vestibule. The mirror looks into a reflected copy of the vestibule.
+room(-3.11,-1.7,-.85,1.42);
+wall(-3.11,-1.7,-3.11,-.49);wall(-3.11,.39,-3.11,1.42);
+B(-3.11,0,-.05,.07,.81,.88);B(-3.11,2.079,-.05,.07,.602,.88);
+for(let f of [-1,1]){
+B(-3.058,.798,-.05+f*.445,.018,1.31,.016,[1,.887,.651],27);
+B(-3.06,1.442+f*.647,-.05,.019,.016,.898,warm,27);
+glow(-3.028,1.452,-.05+f*.445,.916,[.43,.265,.133])}
+for(let j of [0,1]){B(-3.073,.85,.569+j*.107,.04,.096,.105);
+beam([-3.043,.896,.568+j*.107],[-3.035,.896,.568+j*.107],.031,coal)}
+for(let i=0;i<13;i++){let p=i/13,q=(i+1)/13;
+beam([-3.034,.9-.236*sin(PI*p),.36+p*.21],[-3.034,.9-.236*sin(PI*q),.36+q*.21],.004,plaster)}
+B(-2.898,.01,-.05,.365,.37,1.179,coal,25,true);
+B(-2.705,.074,-.05,.033,.24,1.112,soot);
+soft(-2.89,.414,-.05,.416,.105,1.216,.034,steel);
+let reflectionStart=A.length;
+wall(-3.11,1.42,-.85,1.42);
 wall(-.85,-1.7,-.85,.048);wall(-.85,1.165,-.85,1.42);
 wall(-3.11,-1.7,-2.16,-1.7);wall(-1,-1.7,-.85,-1.7);
+B(-1.892,2.065,-.861,2.375,.609,.17);
+B(-2.708,0,-.861,.76,2.068,.17,plaster,20,true);
+B(-1.017,0,-.861,.331,2.068,.17,plaster,20,true);
+B(-1.754,0,-1.166,1.024,.016,.51,coal);
+B(-1.761,.002,-.861,1.111,.036,.185,steel,24);
+beam([-3.016,2.399,-.449],[-3.016,2.399,1.23],.078,plaster);
+beam([-3.008,2.399,1.23],[-.926,2.399,1.23],.081,plaster);
+B(-2.091,2.573,.184,.073,.059,1.73,white,27);
+for(let j=0;j<2;j++)B(-2.09,2.501,-.47+j*1.12,2.25,.04,.048);
+B(-1.987,2.018,1.199,2.04,.046,.388,coal,25);
+B(-1.987,1.378,1.34,2.039,.669,.074,coal,25);
+solid(-1.987,1.235,2.032,.367);
+for(let j=0;j<6;j++){
+let x=-2.789+.318*j,C=[coal,soot,[.16,.205,.251],[.654,.548,.425],soot,[.15,.167,.195]][j],H=.962+.121*cos(j*4);
+beam([x,1.804,1.139],[x,1.953,1.278],.016,steel,26);
+soft(x,1.797-H/2,1.161,.322,H,.294,.099,C,0,j*.06,20);
+soft(x,1.763,1.119,.28,.238,.243,.088,C,.34,0,20);
+for(let k of [-1,1])soft(x+k*.119,1.312,1.017,.12,.645,.19,.052,C,-.15,k*.19,20);
+for(let i=0;i<5;i++)B(x,1.026+i*.126,1.007,.196,.006,.02,soot);
+beam([x,1.777-H,.997],[x,1.666,.997],.005,steel,26)}
+function footwear(x,y,z,c,r=0,h=.115){
+for(let j of [-1,1]){
+let X=x+j*.066;
+soft(X,y+.061,z,.116,.103,.257,.043,c,0,r,20);
+B(X,y+.009,z,.112,.021,.235,coal);
+soft(X,y+.073+h*.28,z+.061,.105,h,.114,.024,c,0,r,20);
+B(X,y+.076+h*.78,z+.065,.069,.004,.064,soot)}}
+for(let [x,c] of [[-2.543,oak],[-2.205,coal],[-1.892,black],[-1.484,white]])footwear(x,0,1.069,c,.09,c===oak?.235:.125);
+footwear(-2.136,2.06,1.19,coal);footwear(-1.677,2.06,1.19,oak);
+for(let x of [-1.203,-.929])for(let z of [-.611,-.099])B(x,.012,z,.022,1.541,.022,soot);
+for(let j=0;j<6;j++){B(-1.067,.03+j*.275,-.355,.314,.03,.533,coal);
+footwear(-1.074,.06+j*.275,-.363,j===3?plaster:black)}
+solid(-1.068,-.355,.313,.54);
+let reflectionEnd=A.length;
+for(let i=reflectionStart;i<reflectionEnd;i+=10)
+v(-6.22-A[i],A[i+1],A[i+2],A[i+3],A[i+4],A[i+5],0,[A[i+7]*.81,A[i+8]*.89,A[i+9]*.92]);
+room(-5.43,-1.71,-3.11,1.42);B(-5.394,0,-.05,.057,2.68,3.346,coal);
+B(-4.263,0,-1.737,2.313,2.67,.08,steel);
 wall(-2.16,-4.29,-2.16,-1.7);wall(-1,-4.29,-1,-1.7);wall(-2.16,-4.29,-1,-4.29);
 for(let f of [-1,1])B(-1.58+.58*f,2.66,-3,.074,1.5,2.62);
 B(-1.58,2.66,-4.28,1.16,1.5,.08);B(-1.58,2.66,-1.707,1.16,1.5,.07);
 B(-1.58,4.099,-3,1.16,.071,2.58);
-for(let i=0;i<8;i++){let z=-1.842-.284*i;B(-1.58,0,z,1.126,(i+1)*.172,.285,steel,24);B(-1.58,(i+1)*.172-.023,z+.139,1.105,.02,.014,warm,27)}
-B(-1.58,0,-4.13,1.1,1.376,.318,steel,24);B(-1.58,1.377,-4.227,.899,2.049,.064,soot);P(-1.58,1.859,-4.179,.522,.79,0,2,29);
-beam([-2.03,2.206,-3.9],[-2.03,.86,-1.69],.033,steel,26);
-strings(-2.08,-1.54,-2.08,1.23,11);
-beam([-3.04,2.43,-.26],[-.903,2.43,-.26],.14,plaster);
-B(-2.823,1.96,.28,.451,.065,1.883,soot);
-for(let j=0;j<7;j++)soft(-2.754,1.247,-.524+j*.251,.457,.92+R()*.33,.198,.064,j%3?coal:plaster);
-solid(-2.819,.28,.539,1.866);
-B(-1.82,.46,1.344,1.03,1.649,.061,steel,26);
-for(let f of [-1,1]){B(-1.82+f*.542,.46,1.31,.018,1.68,.016,warm,27);glow(-1.82+f*.54,1.154,1.243,.658,[.28,.21,.12])}
-for(let j=0;j<4;j++)soft(-2.133+j*.191,.07,1.18,.143,.133,.28,.052,j%2?coal:black,0,j*.06,20);
+for(let i=0;i<10;i++){let z=-1.813-.225*i;B(-1.58,0,z,1.126,(i+1)*.167,.226,[.473,.498,.565],20);
+B(-1.58,(i+1)*.167-.026,z+.11,1.106,.02,.014,coal)}
+B(-1.58,0,-4.12,1.1,1.67,.347,steel);
+B(-1.58,1.67,-4.236,1.02,2.138,.061,coal);B(-1.58,1.678,-4.186,.938,2.075,.062,steel);
+B(-1.951,2.491,-4.139,.058,.246,.033,coal);B(-1.912,2.672,-4.109,.162,.026,.057,black);
+B(-1.58,3.982,-3.019,.063,.071,1.457,white,27);
+beam([-1.58,4.047,-2.291],[-2.066,4.047,-2.291],.018,plaster);
+beam([-2.066,4.047,-2.291],[-2.066,2.494,-1.769],.018,plaster);
+beam([-2.004,2.579,-1.683],[-2.004,2.395,-1.683],.07,plaster);
+beam([-2.004,2.398,-1.683],[-2.004,2.346,-1.74],.055,soot);
 passage(-.85,0,.6065,1.117);door(0,.6065,1.117,plaster);
 // Lounge, including the short visible side passage
 room(0,0,6.27,4.04);
@@ -471,6 +539,22 @@ solid(4.21,.31,.685,.45);
 for(let j=0;j<7;j++)B(3.964+j*.064,.561,.36,.059,.28+R()*.06,.256,[soot,steel,oak,coal][j%4]);
 plant(4.25,1.328,.32);
 });
+// Blue service light in the duct over the TV. The narrow, lit recess has a freestanding mirror.
+for(let x of [.93,3.456,5.08])B(x,2.273,.53,.065,.332,.753,coal);
+for(let f of [-1,1])B(2.965,2.285,.53+f*.174,5.87,.277,.298,[.241,.224,.258]);
+B(2.965,2.326,.53,5.847,.029,.053,[.054,.256,1],27);
+for(let j=0;j<7;j++)glow(.469+j*.818,2.245,.53,.442,[.037,.117,.55]);
+B(4.036,.01,-.148,.443,1.825,.045,oak,25,true);
+soft(4.036,.917,-.119,.433,1.789,.037,.018,steel,-.004,0,26);
+for(let j of [-1,1])B(4.036+j*.21,.014,-.089,.024,1.806,.03,oak,25);
+B(4.036,1.8,-.091,.405,.029,.025,oak,25);
+beam([5.887,.892,1.503],[5.887,1.047,1.503],.094,[.62,.166,.23]);
+beam([5.887,1.047,1.503],[5.887,1.073,1.503],.059,black);
+for(let k=0;k<8;k++){let a=k*.38;
+beam([5.887+.138*cos(a),1.01+.169*sin(a),1.503],[5.887+.138*cos(a+.38),1.01+.169*sin(a+.38),1.503],.012,black)}
+B(5.889,1.302,.443,.337,.159,.248,plaster);
+B(5.704,1.304,.433,.039,.037,.17,coal);
+beam([5.613,.996,.442],[5.613,1.029,.442],.047,plaster);
 chunk();
 // Mix A. East and west thresholds are separated by a short reveal.
 room(7.14,0,13.3,4.04);
@@ -574,8 +658,7 @@ P(15.91,1.694,6.501,.694,.675,7);
 B(15.91,.735,5.754,2.862,.087,.966,[1.09,.813,.504],25,true);
 B(15.86,.963,5.931,.994,.56,.05,black);B(15.86,.829,5.945,.089,.148,.085,steel);
 P(15.86,.977,5.901,.961,.526,4,0,32);
-B(15.888,.827,5.529,.562,.028,.162,black);
-for(let i=0;i<15;i++)for(let j=0;j<4;j++)B(15.64+i*.035,.855,5.472+j*.037,.031,.01,.029,coal);
+
 keysAt(15.055,.826,5.534,.655,true);
 B(16.586,.824,5.539,.451,.026,.338,soot);soft(16.612,.872,5.498,.061,.053,.11,.025,black,0,0,20);
 chair(15.923,4.815,-.21);chair(16.887,4.046,-.66);mic(17.471,4.697);
@@ -597,6 +680,39 @@ for(let j=0;j<3;j++){B(17.765,1.104+j*.415,5.336,.287,.032,.828,coal);for(let n=
 P(17.95,1.82,4.138,.533,.588,7,1);
 
 });
+// Open notebook, desktop mic, gold grille, tripod and the coiled lead on Mix B's oak desk.
+B(15.289,.827,3.226,.377,.02,.254,steel,26);
+B(15.289,.849,3.26,.352,.004,.146,coal);
+for(let j=0;j<12;j++)for(let k=0;k<5;k++)B(15.138+j*.027,.854,3.209+k*.025,.024,.004,.021,steel);
+B(15.289,.849,3.146,.121,.003,.067,steel,26);
+B(15.289,.845,3.351,.378,.235,.012,steel,26);
+P(15.289,.857,3.343,.355,.209,4,0,32,[1.33,1.4,1.56]);
+for(let j=0;j<3;j++){let a=j*tau/3;beam([15.781,.929,3.247],[15.781+.088*cos(a),.828,3.247+.086*sin(a)],.006,black)}
+beam([15.781,.919,3.247],[15.781,1.019,3.247],.031,steel,26,12);
+beam([15.781,1.019,3.247],[15.781,1.077,3.247],.033,[1,.759,.416],26,14);
+for(let j=0;j<4;j++)beam([15.781,1.017+j*.014,3.247],[15.781,1.02+j*.014,3.247],.034,oak);
+for(let j=0;j<48;j++){let a=j*.33;
+let wire=t=>[15.781+.048*cos(t),.947+.0052*t,3.247+.041*sin(t)];
+beam(wire(a),wire(a+.33),.004,black,20,5)}
+beam([15.778,.959,3.225],[15.756,.835,3.376],.005,black);
+beam([15.756,.835,3.376],[15.891,.836,3.512],.005,black);
+// Cabinet, award, boxes above door, wall prints
+B(14.029,.01,3.71,.387,1.138,.524,soot,25,true);
+plant(14.039,1.149,3.813);
+B(14.071,1.153,3.626,.106,.064,.109,coal);
+beam([14.071,1.196,3.626],[14.071,1.31,3.626],.014,oak);
+for(let i=0;i<16;i++){let p=i*tau/16,q=(i+1)*tau/16;
+let ring=t=>[14.071,1.364+.075*cos(t),3.626+.075*sin(t)];
+beam(ring(p),ring(q),.011,[1,.787,.369],26,6)}
+B(14.071,1.329,3.627,.027,.063,.071,warm,26);
+B(13.873,2.17,2.562,.139,.166,.379,[.592,.905,.262]);
+B(13.882,2.341,2.561,.128,.26,.279,soot);
+P(13.949,2.348,2.56,.258,.249,7,3);
+P(13.845,1.62,3.242,.29,.315,7,3,28,[.43,.68,1.95]);
+P(13.845,1.266,3.242,.29,.324,9,3);
+for(let j=0;j<4;j++)for(let i=0;i<3;i++){
+if(j===3&&i===1||j===0&&i===0)continue;
+P(17.037-j*.0006,1.015+i*.266,1.772+j*.224,.208,.238,[7,2,7,3,9][(i+j*3)%5],1)}
 chunk();
 // Break room
 room(17.582,-.08,19.915,5.61);wall(17.582,-.08,17.582,.649);wall(17.582,1.614,17.582,5.61);wall(17.582,-.08,19.915,-.08);wall(17.582,5.61,19.915,5.61);wall(19.915,-.08,19.915,5.61);
@@ -637,8 +753,9 @@ beam([20.156,.97,3.308],[20.132,.972,3.303],.01,oak);
 
 });
 chunk();
+let panes=[];
 function leaf(o){
-let [a,b]=o.p,r=o.f*1.52,ux=o.s*sin(r),uz=cos(r),L=o.l;
+let [a,b]=o.p,r=o.f*1.52,ux=o.s*sin(r),uz=o.dir*cos(r),L=o.l;
 function slab(k,y,w,h,d,c,off=0,m=20){
 let pt=(i,j,n)=>[a+ux*(k+i*w/2)-uz*(d*n/2+off),y+j*h,b+uz*(k+i*w/2)+ux*(d*n/2+off)];
 let v=[pt(-1,0,-1),pt(1,0,-1),pt(1,0,1),pt(-1,0,1)],u=v.map(([x,y,z])=>[x,y+h,z]);
@@ -647,17 +764,24 @@ if(o.c){slab(L/2,.083,L,.739,.047,[.53,.413,.321],0,25);slab(L*.88,.475,.034,.23
 let c=o.s===1?coal:soot;
 for(let j of [.042,L-.042])slab(j,.021,.083,2.039,.061,c);
 for(let j of [.021,1.968])slab(L/2,j,L,.093,.064,c);
-if(o.s===1)slab(L/2,.099,L-.16,1.877,.026,plaster);
-else slab(L/2,.101,L-.16,1.874,.025,[.175,.213,.245],0,33);
+if(o===doors[2])slab(L/2,.099,L-.16,1.877,.026,plaster);
+else{
+function panel(y,w,h,off,m,sign=false){
+for(let i of [0,1,2,0,2,3]){
+let right=i===1||i===2,up=i>1,k=L*.5+(right?-.5:.5)*w;
+v(a+ux*k-uz*off,y+(up?h:0),b+uz*k+ux*off,(right?1659:1040)/2048,1-(up?804:999)/2048,m,0,white)}}
+let old=A;A=panes;panel(.112,L-.15,1.868,0,33);A=old;
+if(o===doors[1])panel(1.47,.344,.119,.012,29,true);
+}
 for(let j of [-1,1]){slab(L-.09,.898,.048,.215,.014,steel,j*.039,26);slab(L-.145,1.013,.167,.033,.042,steel,j*.077,26)}
 }
-refresh=()=>{let prev=A;A=[];for(let o of doors)leaf(o);moving=buf(new Float32Array(A),moving?.[0]);A=prev};refresh();
+refresh=()=>{let prev=A;A=[];panes=[];for(let o of doors)leaf(o);glass=buf(new Float32Array(panes),glass?.[0]);moving=buf(new Float32Array(A),moving?.[0]);A=prev};refresh();
 buildingLight=buf(flares);flares.length=0;A=saved;seed=oldSeed;
 texture(7,'studioMap',2048,2048,studioArt,false);
 studioBuilt=true;
 let img=new Image();img.crossOrigin='anonymous';
 img.onload=()=>{let b=studioCanvas.getContext('2d');b.drawImage(img,0,0,1024,1024);g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,textures[7]);g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,studioCanvas);g.generateMipmap(g.TEXTURE_2D);root.dataset.textile='1'};
-let alt=['https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@c55359e1da589915fa81119ebfaebf92523865cc/koda-vibe/rooms.png','https://raw.githubusercontent.com/danilyan11-ctrl/koda/main/koda-vibe/rooms.png'];img.onerror=()=>{if(alt.length)img.src=alt.shift()};img.src=location.hostname==='127.0.0.1'?'rooms.png':'https://raw.githubusercontent.com/danilyan11-ctrl/koda/c55359e1da589915fa81119ebfaebf92523865cc/koda-vibe/rooms.png'
+let alt=['https://raw.githubusercontent.com/danilyan11-ctrl/koda/c55359e1da589915fa81119ebfaebf92523865cc/koda-vibe/rooms.png','https://raw.githubusercontent.com/danilyan11-ctrl/koda/main/koda-vibe/rooms.png'];img.onerror=()=>{if(alt.length)img.src=alt.shift()};img.src=location.hostname==='127.0.0.1'?'rooms.png':'https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@c55359e1da589915fa81119ebfaebf92523865cc/koda-vibe/rooms.png'
 }
 
 
@@ -717,10 +841,11 @@ for(let j of [1,2,3]){let u=ac.createOscillator(),v=ac.createGain(),a=ac.current
 
 const names=['Вход','Гостиная','Mix Room A','Mix Room B','Курилка'];
 const spots=[[-1.58,-3.69,0,-.331],[3.507,.849,-.558,-.137],[8.704,2.489,1.88,-.108],[14.437,1.617,.57,-.135],[18.79,1.132,1.118,-.203]];
-const path=[[-1.58,.606,1.57,.96],[.594,.606,1.38,.35],[2.996,.906,-.459,3.8],[3.892,1.331,1.162,.24],[5.067,1.912,.455,.12],[5.73,2.68,1.543,.87],[8.704,2.68,1.961,3.8],[9.656,3.362,1.69,.2],[11.906,3.381,2.76,1.5],[12.713,2.588,1.57,.75],[14.562,2.57,3.07,.42],[14.596,1.551,.55,3.6],[15.155,1.304,2.973,2.39],[16.65,1.261,1.633,.56],[18.79,1.135,1.118,2.5],[18.905,2.287,.188,2.4]];
+const path=[[-1.713,-.188,-1.27,1.28],[-1.752,.553,1.57,1.15],[.594,.606,1.38,.35],[2.996,.906,-.459,3.8],[3.892,1.331,1.162,.24],[5.067,1.912,.455,.12],[5.73,2.68,1.543,.87],[8.704,2.68,1.961,3.8],[9.656,3.362,1.69,.2],[11.906,3.381,2.76,1.5],[12.369,2.667,1.63,2.22],[14.562,2.57,3.07,.42],[14.596,1.551,.55,3.6],[15.155,1.304,2.973,2.39],[16.65,1.261,1.633,.56],[18.79,1.135,1.118,2.5],[18.905,2.287,.188,2.4]];
+const stairHeight=z=>cl((-z-1.7)/.225,0,10)*.167;
 let x=8.65,z=2.396,y=1.392,yaw=1.834,pitch=-.06,t=0,w=1,h=1,F=1,live=false,room=2,route=-1,pause=0,work=0,whiteLight=0,seat='',back=null,smoking=false,action=null,tx=0,tz=0,vx=0,vz=0,step=0,keys={},lift=0,lean=0,deadline=0,sheet=$('sheet'),stream=null,modalId=0,goal=null,previous=0,quality=1,eco=false,low=0,stick=null,look=null;
 const inRoom=X=>X<0?0:X<7.14?1:X<13.56?2:X<17.582?3:4;
-function nearDoor(o,a,b,f=o.f){let dx=a-o.p[0],dz=b-o.p[1],u=o.s*sin(f*1.52),v=cos(f*1.52),k=cl(dx*u+dz*v,0,o.l);return hypot(dx-u*k,dz-v*k)<.175}
+function nearDoor(o,a,b,f=o.f){let dx=a-o.p[0],dz=b-o.p[1],u=o.s*sin(f*1.52),v=o.dir*cos(f*1.52),k=cl(dx*u+dz*v,0,o.l);return hypot(dx-u*k,dz-v*k)<.175}
 function allowed(a,b){
 if(a< -3||a>19.87||b< -4.18||b>5.5)return false;
 if(a<0){if(b>1.3||b< -1.7&&(a< -2.04||a> -1.12)||a>-.85&&(b<.05||b>1.16))return false}
@@ -737,7 +862,7 @@ function startPanel(name){close();route=-1;$('title').textContent=name;sheet.hid
 function div(c,v=''){let e=document.createElement('div');e.className=c;e.textContent=v;$('list').append(e);return e}
 function btn(s,f,c=''){let e=document.createElement('button');e.textContent=s;e.className=c;e.onclick=f;$('list').append(e);return e}
 function moveTo(p){[x,z,yaw,pitch]=p;room=inRoom(x);reset();goal=null;lift=0}
-function visit(i,guide=false){close();live=true;$('hero').hidden=true;$('hud').hidden=false;seat='';smoking=false;back=null;moveTo(spots[i]);y=1.415+(x<0?cl((-z-1.7)/.284,0,8)*.172:0);pause=0;route=guide?0:-1;if(guide){doors.forEach((o,j)=>o.f=o.goal=j===3?0:1);refresh()}tell(guide?'Проведи по экрану, чтобы остановиться':names[i],2)}
+function visit(i,guide=false){close();live=true;$('hero').hidden=true;$('hud').hidden=false;seat='';smoking=false;back=null;moveTo(spots[i]);y=1.415+(x<0?stairHeight(z):0);pause=0;route=guide?0:-1;if(guide){doors.forEach((o,j)=>o.f=o.goal=j===3||j===1?0:1);refresh()}tell(guide?'Проведи по экрану, чтобы остановиться':names[i],2)}
 function floorPlan(){
 let shell=div('floorPlan'),plan=document.createElement('canvas'),c=plan.getContext('2d');plan.width=900;plan.height=430;
 shell.style.cssText='background:#0d0e13;border-radius:14px;overflow:hidden';plan.style.cssText='position:static;display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation';shell.append(plan);plan.setAttribute('aria-label','План KODA MUSIC. Выбери комнату');
@@ -747,7 +872,7 @@ let spaces=[[-3.11,-1.7,-.85,1.42,0],[-2.16,-4.29,-1,-1.7,0],[-.85,.048,0,1.165,
 for(let [a,b,u,v,n] of spaces)rect(a,b,u,v,n===room?'#765339':'#32333b');
 for(let [a,b,u,v] of solids){let w=u-.15,h=v-.15;
 rect(a-w,b-h,a+w,b+h,min(w,h)<.05?'#9b9ba0':'#585965')}
-for(let i=0;i<8;i++)rect(-2.16,-1.82-.284*i,-1,-1.794-.284*i,'#898996');
+for(let i=0;i<10;i++)rect(-2.16,-1.82-.225*i,-1,-1.794-.225*i,'#898996');
 for(let [i,a,b,s] of [[0,-1.98,-.84,'Вход'],[1,3.14,-.64,'Лаунж'],[2,10.22,-.64,'Mix A'],[3,15.46,-.64,'Mix B'],[4,18.79,-.64,'Курилка']]){
 c.font='500 27px Arial';c.fillStyle=i===room?'#ffc588':'#e7e5df';c.textAlign='center';c.fillText(s,X(a),Y(b),103)}
 c.beginPath();c.arc(X(x),Y(z),15,0,tau);c.fillStyle='#ffb16d66';c.fill();
@@ -765,7 +890,7 @@ btn(eco?'Обычная графика':'Экономить заряд',()=>{eco
 function station(i){sound();track=i;beat=0;if(ac){songTime=ac.currentTime;radio.gain.cancelScheduledValues(songTime);radio.gain.setTargetAtTime(i?volume:0,songTime,.09)}close();tell(['Тишина','После дождя','Сумерки','Ночная сессия'][i])}
 function soundPanel(){startPanel('В наушниках');['Тишина','После дождя','Сумерки','Ночная сессия'].forEach((n,i)=>btn(n,()=>station(i),i===track?'light':''))}
 function sit(id,pos){
-close();if(!seat)back=[x,z,yaw,pitch];seat=id;smoking=false;goal=pos;tell(id==='pc'?'Сессия на экране · выбери действие':id==='tv'?'Можно запустить приставку':'Проведи по экрану, чтобы осмотреться')}
+close();if(!seat)back=[x,z,yaw,pitch];seat=id;smoking=false;goal=pos;if(id==='bench'&&z<-.78){x=-2.182;z=-.09;y=1.415;yaw=1.02}tell(id==='pc'?'Сессия на экране · выбери действие':id==='tv'?'Можно запустить приставку':'Проведи по экрану, чтобы осмотреться')}
 function stand(){close();seat='';smoking=false;if(back){moveTo(back);back=null}goal=null}
 function atDesk(){startPanel('Пульт');btn(track?'Остановить сессию':'Запустить сессию',()=>station(track?0:3),'light wide');btn('Клавиши',piano);btn('Микрофон',micPanel);btn('Встать',stand,'wide')}
 function micPanel(){startPanel('Вокал');div('label','Спой в микрофон телефона. На экране появится звуковая волна. Звук остаётся на устройстве, запись не сохраняется.');
@@ -788,7 +913,7 @@ function options(){
 let a=[],add=(n,p,f)=>a.push({n,p,f});
 if(seat){if(seat==='tv')add('Приставка',[2.21,1.43,.2],consoleGame);if(seat==='pc')add('Пульт',[room===2?11.21:15.35,1.2,room===2?1.71:3.47],atDesk);
 if(seat==='pause')add(smoking?'Потушить':'Покурить',[19.47,.98,1.737],()=>{close();smoking=!smoking;tell(smoking?'Пауза':'Сигарета потушена')});add(seat==='pause'?'Отойти':'Встать',null,stand);return a}
-if(room===0)add('В гостиную',null,()=>visit(1));
+if(room===0){add('В гостиную',null,()=>visit(1));add('Сесть на скамью',[-2.81,.441,-.041],()=>sit('bench',[-2.739,-.054,1.128,-.13]))}
 if(room===1){add('Сесть на диван',[2.207,.75,2.936],()=>sit('tv',[2.209,3.056,PI,.074]));
 add('Приставка',[2.21,1.35,.2],()=>{sit('tv',[2.209,3.056,PI,.074]);consoleGame()})}
 if(room===2||room===3){
@@ -799,7 +924,7 @@ add('Клавиши',A?[11.734,.96,.282]:[14.716,.945,3.191],piano);
 add('Сесть на диван',A?[7.983,.7,1.069]:[15.388,.68,.682],()=>sit('relax',A?[7.864,1.071,1.374,.02]:[15.362,.672,0,0]))}
 if(room===4){add('У пепельницы',[19.464,1.003,1.72],()=>sit('pause',[18.854,1.572,1.321,-.618]));add('Покурить',null,()=>{sit('pause',[18.854,1.572,1.321,-.618]);smoking=true})}
 doors.forEach((o,i)=>{if((i===3&&room===1)||(i!==3&&(i+1===room||i+2===room))){
-let label=['дверь A','дверь B','курилку','шкаф'][i];add((o.goal?'Закрыть ':'Открыть ')+label,[o.p[0],o.c?.54:1.04,o.p[1]+o.l*.53],()=>toggle(i))}});
+let label=['дверь A','дверь B','курилку','шкаф'][i];add((o.goal?'Закрыть ':'Открыть ')+label,[o.p[0],o.c?.54:1.04,o.p[1]+o.dir*o.l*.53],()=>toggle(i))}});
 return a}
 function menu(){startPanel(names[room]);for(let a of options())btn(a.n,a.f);if(!seat){btn('Все комнаты',places);btn('Экскурсия',()=>visit(0,true))}}
 
@@ -832,7 +957,9 @@ else if(goal){let [a,b,c,d]=goal;x=mix(x,a,r);z=mix(z,b,r);yaw+=ang(yaw,c)*r;pit
 else if(route>=0){
 let [a,b,c,n]=path[route],L=hypot(a-x,b-z);
 if(L>.012){D=min(dt*1.019,L);yaw+=ang(yaw,atan2(a-x,b-z))*cl(dt*3.75);pitch=mix(pitch,x<0&&z<-.5?-.31:-.107,dt*4);x+=(a-x)*D/L;z+=(b-z)*D/L}
-else{yaw+=ang(yaw,c)*cl(dt*2.35);pause+=dt;if(pause>n){pause=0;if(++route===path.length){route=-1;tell('Конец тура · выбери комнату вверху слева')}}}}
+else{yaw+=ang(yaw,c)*cl(dt*2.35);pause+=dt;
+if(a===12.369){pitch=mix(pitch,.029,cl(dt*4));if(pause>1.3)doors[1].goal=1}
+if(pause>n){pause=0;if(++route===path.length){route=-1;tell('Конец тура · выбери комнату вверху слева')}}}}
 else if(sheet.hidden){
 let key=k=>keys[k]||0;yaw+=dt*1.9*(key('ArrowRight')-key('ArrowLeft'));pitch=cl(pitch+dt*(key('ArrowUp')-key('ArrowDown')),-1.22,1.17);
 if(!seat){let a=tx+key('KeyD')-key('KeyA'),b=tz+key('KeyW')-key('KeyS'),s=1.51/max(1,hypot(a,b));
@@ -841,7 +968,7 @@ if(allowed(x+vx*dt,z)){x+=vx*dt;D+=abs(vx*dt)}
 if(allowed(x,z+vz*dt)){z+=vz*dt;D+=abs(vz*dt)}}}
 if(!goal)room=inRoom(x);
 step+=D*5;let gait=min(1,D/max(dt,.001));lift=mix(lift,.016*gait*sin(2*step),r);lean=mix(lean,.006*gait*sin(step),r);
-y=mix(y,(seat&&seat!=='pause'?1.061:1.415)+(x<0?cl((-z-1.7)/.284,0,8)*.172:0),r);
+y=mix(y,(seat&&seat!=='pause'?1.061:1.415)+(x<0?stairHeight(z):0),r);
 if(t>deadline)$('msg').hidden=true;
 if(root.dataset.room!==names[room]){root.dataset.room=names[room];$('place').textContent=names[room]}
 $('pad').hidden=!!seat||route>=0;
@@ -850,12 +977,19 @@ function resize(){
 let W=root.clientWidth,H=root.clientHeight,k=min(1.95,devicePixelRatio||1,sqrt(1320000/(W*H)))*quality;
 w=view.width=fx.width=max(2,floor(W*k));h=view.height=fx.height=max(2,floor(H*k));F=w/h>1.3?1.34:w/h>.78?1.16:.868}
 window.addEventListener('resize',resize);
+const bounds=[[-5.58,7.26,-4.4,4.2],[7,13.89,-.2,4.2],[13.64,17.7,-.2,4.2],[17.47,20.11,-.23,5.75]],order=[[0,1,2,3],[1,0,2,3],[2,3,1,0],[3,2,1,0]];
 function render(){
 g.viewport(0,0,w,h);g.clearColor(.08,.069,.094,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);
 g.uniform2f(U('lean'),cos(lean),sin(lean));g.uniform3f(U('eye'),x,y+lift,z);g.uniform4f(U('camera'),cos(yaw),sin(yaw),cos(pitch),sin(pitch));g.uniform2f(U('lens'),F*h/w,F);
 g.uniform1f(U('time'),t);g.uniform1f(U('worklight'),work);g.uniform1f(U('playhead'),track?1:0);
-for(let B of rooms)draw(B);draw(moving);
-g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);g.depthMask(false);draw(buildingLight);g.depthMask(true);g.disable(g.BLEND);
+// Cull complete static batches only when their bounds are behind the viewer.
+let sx=sin(yaw)*cos(pitch),sz=cos(yaw)*cos(pitch),sy=sin(pitch);
+for(let i of order[max(0,room-1)]){
+let [l,r,n,f]=bounds[i];
+if(sx*((sx>0?r:l)-x)+sz*((sz>0?f:n)-z)+sy*((sy>0?4.3:0)-y)>.035)draw(rooms[i]);
+}
+draw(moving);
+g.enable(g.BLEND);g.depthMask(false);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);draw(glass);g.blendFunc(g.ONE,g.ONE);draw(buildingLight);g.depthMask(true);g.disable(g.BLEND);
 ctx.clearRect(0,0,w,h);marks=[];
 if(!live||!sheet.hidden)return;
 let best=1e5,K=w/root.clientWidth;action=null;
