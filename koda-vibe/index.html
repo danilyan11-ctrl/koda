@@ -467,7 +467,7 @@ return clamp((a-.21)*1.13+.204+vec3(.018,.021,.036),0.,1.);}
 void main(){gl_FragColor=vec4(interior(pos,normalize(pos-eye)),1.);}`);
 g.linkProgram(program);if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program));g.useProgram(program);
 loc=['p','info','c'].map(n=>g.getAttribLocation(program,n));
-insideLoc=loc;g.uniform1i(g.getUniformLocation(program,"grain"),2);g.uniform1i(g.getUniformLocation(program,"studioMap"),7);program=outdoors;
+insideProgram=program;insideLoc=loc;g.uniform1i(g.getUniformLocation(program,"grain"),2);g.uniform1i(g.getUniformLocation(program,"studioMap"),7);program=outdoors;
 g.linkProgram(program);if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program));g.useProgram(program);
 loc=['p','info','c'].map(n=>g.getAttribLocation(program,n));
 }catch(err){console.error(err.message);hardware=false}
