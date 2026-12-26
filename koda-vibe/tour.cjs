@@ -107,7 +107,7 @@ await p.locator('#points button').nth(1).tap()
 await take('avenue')
 if(safari){await p.setViewportSize({width:932,height:430});await p.waitForTimeout(620)}
 const jump=async v=>p.evaluate(v=>{let e=document.getElementById('rail');e.value=v;e.dispatchEvent(new Event('input'))},v)
-for(const [m,n] of [[15,'path'],[416,'cross'],[704,'lights'],[740,'street'],[794,'court'],[824,'block'],[856,'entry']]){await jump(m);if(!safari||m===740||m===856)await take(n)}
+for(const [m,n] of [[15,'path'],[419,'cross'],[702,'lights'],[740,'street'],[794,'court'],[824,'block'],[856,'entry']]){await jump(m);await p.waitForFunction(m=>Math.abs(+document.getElementById('walk').dataset.m-m)<1,m);if(!safari||m===740||m===856)await take(n)}
 await tap('auto');await p.waitForSelector('#end:visible')
 await take('arrive')
 if(!(await p.locator('#end a').getAttribute('href')).endsWith('/koda-vibe/tour.html'))throw Error('Missing tour')
