@@ -99,6 +99,7 @@ uniform vec3 ripple;
 uniform sampler2D grain;
 uniform float indoors,worklight,playhead;
 uniform sampler2D studioMap;
+float spot(vec2 s){return 1./(1.+dot(s,s));}
 float spot(vec3 s){return 1./(1.+dot(s,s));}
 vec3 materials(float k,vec2 coord){
 vec2 q=vec2(mod(k,2.),floor(k*.5));
@@ -234,7 +235,7 @@ function Q(a,b,c,d,C,id=2,u=1,f=1){
 for(let i of [0,1,2,0,2,3]){let p=[a,b,c,d][i];v(...p,i===1||i===2?u:0,i>1?f:0,id,0,C)}}
 function sprite(a,b,d,W,H,id,c){
 let left=id==4?.504:.004,rt=id==4?.996:.496,top=id==5?.092:.998,bt=id==3?.103:.002;
-if(id==8||id===16){left=bt=0;rt=top=1}
+if(id===31||id==8||id===16){left=bt=0;rt=top=1}
 for(let i of [0,1,2,0,2,3]){let r=i==1||i==2;v(a,b+(i>1?H:0),d,r?rt:left,i>1?top:bt,id,(r?.5:-.5)*W,c)}}
 function buf(a,old){
 if(!hardware)return null;let b=old||g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,old?a:new Float32Array(a),old?g.DYNAMIC_DRAW:g.STATIC_DRAW);return [b,a.length/10]}

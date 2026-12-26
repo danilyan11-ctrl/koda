@@ -13,10 +13,10 @@ let live=false
 const take=async n=>{await p.waitForTimeout(1150);let s=(await p.screenshot({type:'jpeg',quality:74})).toString('base64')
 for(let i=0;i<s.length;i+=3400)console.log('IMG'+name+n+'#'+s.slice(i,i+3400)+'#END')}
 for(let url of [link,link,'http://127.0.0.1:8765/koda-vibe/tour.html']){
-try{let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:22000});await p.waitForSelector('#kv[data-textile="1"]',{timeout:21000});live=url===link;console.log('LIVE',name,url,r.status());break}
+try{let r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:22000});await p.waitForSelector('#kv[data-textile="1"]',{timeout:18000});live=url===link;console.log('LIVE',name,url,r.status());break}
 catch(e){console.log('LINK',name,e.message.slice(0,110))}}
 const tap=id=>p.locator('#'+id).tap()
-const action=label=>p.locator('#list button').getByText(label,{exact:true}).count().then(()=>p.locator('#list button').filter({hasText:label}).first().tap())
+const action=label=>p.locator('#list button').filter({hasText:label}).first().tap()
 const go=async label=>{await tap('place');await action(label);await p.waitForSelector('#kv[data-room="'+label+'"]')}
 const act=async label=>{await tap('menu');await action(label)}
 await take('start')
