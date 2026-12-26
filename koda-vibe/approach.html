@@ -340,19 +340,20 @@ for(let o of parts){let u=o.x-x,v=o.z-z;if(hypot(u,v)>306||u*sin(a)+v*cos(a)<-82
 gl.bindBuffer(gl.ARRAY_BUFFER,o.id);for(let i=0;i<3;i++)gl.vertexAttribPointer(loc[i],3,gl.FLOAT,false,36,12*i)
 gl.drawArrays(gl.TRIANGLES,0,o.n)}
 $('walk').dataset.tiles=parts.filter(o=>hypot(o.x-x,o.z-z)<76&&o.n>0).length;dirty=false}
-const stages=[[0,'Выход № 6','Перово','На тротуар у выхода № 6'],[10,'2-я Владимирская','2-я Владимирская','Прямо, дорога справа'],[389,'Федеративный проспект','Федеративный проспект','К пешеходному переходу'],[417,'Переход','Федеративный проспект','Прямо через проспект'],[444,'Дальше по 2-й Владимирской','2-я Владимирская','Прямо до Металлургов'],[660,'Остановка','Улица Металлургов','К переходу за остановкой'],[705,'Переход','Улица Металлургов','Перейди улицу, затем налево'],[730,'Поворот налево','Улица Металлургов','Налево, мимо углового дома'],[779,'Во двор','Металлургов, 5','Направо между домами'],[807,'К дому № 5','Двор','Налево вдоль дома № 5'],[849,'Второй подъезд','Металлургов, 5','Подъезд 2 · точка примерная']]
+const stages=[[0,'Выход № 6','Перово','На тротуар у выхода № 6'],[10,'2-я Владимирская','2-я Владимирская','Прямо, дорога справа'],[389,'Федеративный проспект','Федеративный проспект','К пешеходному переходу'],[417,'Переход','Федеративный проспект','Прямо через проспект'],[444,'Дальше по 2-й Владимирской','2-я Владимирская','Прямо до Металлургов'],[660,'Остановка','Улица Металлургов','К переходу за остановкой'],[705,'Переход','Улица Металлургов','Перейди улицу, затем налево'],[730,'Поворот налево','Улица Металлургов','Налево, мимо углового дома'],[779,'Во двор','Металлургов, 5','Направо между № 7/18 и № 5'],[807,'К дому № 5','Двор','Налево вдоль дома № 5'],[849,'Второй подъезд','Металлургов, 5','Подъезд 2 · точка примерная']]
 const checkpoints=[[0,'Перово · выход 6'],[386,'Федеративный проспект'],[659,'Остановка «Улица Металлургов»'],[697,'Переход и поворот налево'],[777,'Поворот во двор'],[842,'Металлургов, 5 · подъезд 2']]
 function map(big=false){
 let cv=$(big?'plan':'radar'),ctx=cv.getContext('2d'),[x,z]=at(d)
 ctx.fillStyle='#192327';ctx.fillRect(0,0,cv.width,cv.height);ctx.save()
-if(big){ctx.translate(73,154);ctx.rotate(PI/2);ctx.scale(1.13,1.08)}else{ctx.translate(80,87);ctx.scale(1.72,1.72);ctx.translate(-x,z)}
+if(big){ctx.translate(73,224);ctx.rotate(PI/2);ctx.scale(1.13,1.08)}else{ctx.translate(80,87);ctx.scale(1.72,1.72);ctx.translate(-x,z)}
 function plot(p,c,w=0){ctx.beginPath();for(let [x,z] of p)ctx.lineTo(x,-z);if(w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}}
 for(let [p] of buildings)plot(p,'#3b4649')
 for(let [p,k] of lanes)if(k==='residential'||k==='tertiary'||k==='secondary')plot(p,'#656e6f',7)
 plot(points,'#ffcd72',big?6:3)
 ctx.translate(x,-z);ctx.rotate(yaw+bend);ctx.fillStyle='#faf8ed';ctx.beginPath();ctx.arc(0,0,big?10:4.7,0,tau);ctx.fill();plot([[-5,-6],[0,-14],[5,-6]],'#fff')
 ctx.restore()
-if(big){ctx.textAlign='left';ctx.fillStyle='white';ctx.font='600 25px Arial';ctx.fillText('М  6',22,123);ctx.fillText('KODA',821,354);ctx.font='21px Arial';ctx.fillText('2-я Владимирская',192,116);ctx.fillText('Федеративный пр.',444,275);ctx.fillText('Металлургов',707,77)}}
+if(big){ctx.textAlign='left';ctx.fillStyle='white';ctx.font='600 25px Arial';ctx.fillText('М  6',33,190);const [ex,ez]=points.at(-1),px=73+ez*1.08,py=224+ex*1.13;
+ctx.fillStyle='#ffda89';ctx.beginPath();ctx.arc(px,py,11,0,2*PI);ctx.fill();ctx.font='bold 33px Arial';ctx.fillText('KODA',px-40,py-26);ctx.font='25px Arial';ctx.fillStyle='#fff';ctx.fillText('2-я Владимирская',184,182);ctx.fillText('Федеративный пр.',405,322);ctx.fillText('Металлургов',644,122)}}
 function sync(){
 let i=0;while(i+1<stages.length&&d>=stages[i+1][0])i++
 let [a,n,t,h]=stages[i],v=Math.ceil(L-d)
@@ -360,7 +361,7 @@ if(lastText!==h+v){$('stage').textContent=t;$('turn').textContent=h;$('street').
 $('rail').value=d;$('walk').dataset.m=Math.round(d);map()}
 function mode(f){auto=f;$('auto').textContent=auto?'Пауза':'Авто';dirty=true}
 function jump(pos){d=cl(pos,0,L);vel=0;move=0;drag=null;bend=0;yaw=dir(d);pitch=-.071;dirty=true;sync()}
-function start(f){$('cover').hidden=true;$('nav').hidden=false;active=true;jump(0);rate=f?8:1;$('speed').textContent=rate+'×';mode(f);$('hint').textContent=f?'Поверни камеру пальцем':'Держи «Идти» · смотри вокруг пальцем';setTimeout(()=>$('hint').hidden=true,4900)}
+function start(f){$('cover').hidden=true;$('nav').hidden=false;active=true;jump(0);rate=f?8:1;$('speed').textContent=rate+'×';mode(f);$('hint').textContent=f?'Поверни камеру пальцем':'Держи «Идти» · обзор пальцем';setTimeout(()=>$('hint').hidden=true,4900)}
 $('start').onclick=()=>start(false);$('demo').onclick=()=>start(true)
 $('auto').onclick=()=>{move=0;mode(!auto);if(auto){bend=0;pitch=-.071}}
 $('speed').onclick=()=>{rate=rate===1?4:rate===4?8:1;$('speed').textContent=rate+'×'}
@@ -398,7 +399,7 @@ if(!drag){bend*=Math.exp(-dt*1.8);pitch=mix(pitch,-.075,dt*1.6)}
 dirty=true}
 let diff=angle(dir(d,min(5,(L-d)*.75+.6))-yaw)
 if(abs(diff)>.0005){yaw+=diff*min(1,dt*10);dirty=true}
-if(d>L-.055){finished=true;mode(false);move=0;d=L;yaw=PI;$('end').hidden=false;$('nav').hidden=true}
+if(d>L-.055){bend=0;pitch=.03;finished=true;mode(false);move=0;d=L;yaw=PI;$('end').hidden=false;$('nav').hidden=true}
 if(dirty){sync();slow=cl(slow+(delta>.045?1:-.7),-80,32)
 if(slow>30&&quality>.7){quality*=.83;slow=0;resize()}}
 }
