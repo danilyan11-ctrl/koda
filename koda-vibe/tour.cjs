@@ -22,7 +22,10 @@ const go=async label=>{await tap('place');await action(label);await p.waitForSel
 const act=async label=>{await tap('menu');await action(label)}
 const checkSize=async(width,height)=>{
 await p.setViewportSize({width,height})
-await p.waitForTimeout(620)
+await p.waitForFunction(([width,height])=>{
+const view=document.getElementById('view'),{width:w,height:h}=view.getBoundingClientRect(),gl=view.getContext('webgl'),pr=gl.getParameter(gl.CURRENT_PROGRAM),[fx,fy]=gl.getUniform(pr,gl.getUniformLocation(pr,'lens'))
+return Math.abs(fx*w/(fy*h)-1)<.003&&Math.abs(width-w)<2&&Math.abs(height-h)<2&&Math.abs(w/h*view.height/view.width-1)<.009
+},[width,height],{timeout:8000})
 let m=await p.evaluate(()=>{
 let view=document.getElementById('view'),{width:w,height:h}=view.getBoundingClientRect(),gl=view.getContext('webgl'),pr=gl.getParameter(gl.CURRENT_PROGRAM),[fx,fy]=gl.getUniform(pr,gl.getUniformLocation(pr,'lens'))
 return [w,h,view.width,view.height,fx*w/(fy*h),360/Math.PI*Math.atan(1/Math.min(fx,fy))]})
