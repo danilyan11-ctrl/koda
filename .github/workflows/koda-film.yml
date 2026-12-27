@@ -20,15 +20,21 @@ jobs:
         run: |
           set -eo pipefail
           if ! command -v ffmpeg; then sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg; fi
+          mkdir -p site
+          git fetch --no-tags --depth=1 origin 7c4bbe20297edcfa22298240242ac83c7e64cf5f c55359e1da589915fa81119ebfaebf92523865cc
+          git show 7c4bbe20297edcfa22298240242ac83c7e64cf5f:koda-vibe/tour.html > site/tour.html
+          git show c55359e1da589915fa81119ebfaebf92523865cc:koda-vibe/rooms.png > site/rooms.png
+          google-chrome --version
           node render.cjs sound
-          node render.cjs film | ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1152x648 -r 24 -i - -i sound.wav -c:v libx264 -preset fast -crf 17 -maxrate 12M -bufsize 18M -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -metadata title="KODA VIBE / Перово" KODA-VIBE.mp4
+          node render.cjs film | ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1600x900 -r 24 -i - -i sound.wav -c:v libx264 -preset fast -crf 17 -maxrate 16M -bufsize 24M -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -metadata title="KODA VIBE / Перово" KODA-VIBE.mp4
           ffprobe -v error -show_entries stream=codec_name,nb_frames,width,height,duration KODA-VIBE.mp4
           ffmpeg -v error -i KODA-VIBE.mp4 -f null -
-          ffmpeg -y -v error -i KODA-VIBE.mp4 -vf "fps=1,scale=192:108,tile=4x6" -frames:v 1 preview.jpg
+          ffmpeg -y -v error -i KODA-VIBE.mp4 -vf "fps=1,scale=288:162,tile=4x6" -frames:v 1 preview.jpg
       - name: Publish only rendered files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- koda-vibe/film/KODA-VIBE.mp4 koda-vibe/film/preview.jpg
-          git commit -m "Publish KODA VIBE film and preview" || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish KODA VIBE film with the original studio tour"
           git push origin HEAD:main
