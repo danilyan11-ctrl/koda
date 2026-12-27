@@ -24,7 +24,7 @@ jobs:
           node render.cjs film | ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s 1152x648 -r 24 -i - -i sound.wav -c:v libx264 -preset fast -crf 17 -maxrate 12M -bufsize 18M -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -metadata title="KODA VIBE / Перово" KODA-VIBE.mp4
           ffprobe -v error -show_entries stream=codec_name,nb_frames,width,height,duration KODA-VIBE.mp4
           ffmpeg -v error -i KODA-VIBE.mp4 -f null -
-          ffmpeg -v error -i KODA-VIBE.mp4 -vf "fps=1,scale=192:108,tile=4x6" -frames:v 1 preview.jpg
+          ffmpeg -y -v error -i KODA-VIBE.mp4 -vf "fps=1,scale=192:108,tile=4x6" -frames:v 1 preview.jpg
       - name: Publish only rendered files
         run: |
           git config user.name "github-actions[bot]"
