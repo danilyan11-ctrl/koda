@@ -469,7 +469,7 @@ if(j%4===0)rod(q(j*.31416),[10.38,1.414,.969],.004,black)
 }
 const starts=[0,90,180,234,288,360,414,468,504,576,648,720]
 function prepare(id,proof){
- if(!proof&&Number(process.env.PART||0)>=Number(process.env.PARTS||1))throw Error("Invalid frame interval")
+ if(!proof&&(!Number.isInteger(id)||id<0||id>=starts.length-1||Number(process.env.PART||0)>=Number(process.env.PARTS||1)))throw Error("Invalid frame interval")
  let start=starts[id],end=starts[id+1]
  scene(id,start,false)
  for(let i=start;i<end;i++)if(proof?i===Math.floor((start+end)/2):i>=start+Math.floor((end-start)*Number(process.env.PART||0)/Number(process.env.PARTS||1))&&i<start+Math.floor((end-start)*(Number(process.env.PART||0)+1)/Number(process.env.PARTS||1)))scene(id,i,true)
