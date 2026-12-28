@@ -242,10 +242,12 @@ def build(id):
   if o!=cam:b.data.objects.remove(o,do_unlink=True)
  geometry('base'+str(id))
  for j in {3:[0,4],4:[0,1,4],5:[3,4],7:[2,4],8:[1,4],9:[1,4]}.get(id,[]):geometry(j)
- sky.inputs[0].default_value=(.084,.146,.271,1) if id<3 else (.028,.02,.046,1)
+ sky.inputs[0].default_value=(.046,.098,.198,1) if id<3 else (.028,.02,.046,1)
  sky.inputs[1].default_value=.55 if id<3 else .22
  sc.view_settings.exposure=[.38,.49,.09,.06,.02,.15,.23,.05,.27,.25,-.2][id]
  if id<2:
+  global headlamp
+  headlamp=light((-7.3,.81,26),cream,306,.39)
   light((-5,15,12),(.25,.55,1),1900,10,(0,0,9))
   for j in range(5):light((-1.87,3.911,4.96+j*12),cream,310,.27)
   for j in range(4):light((-3.5,.57,3.01+j*7.4),red,23,.32)
@@ -303,10 +305,11 @@ def build(id):
 def camera(id,t,u):
  s=smooth(u)
  bob=.028*sin(t*12)
+ if id<2:headlamp.location=cv((-7.3,.746,42.71-t*5.68))
  if id==0:
   z=-4.475+u*5.774
   y=1.447+min(0,.51*z)+bob
-  lens((.044*sin(6*t),y,z),(.332+u*.88,y+2.449-2.11*s,z+5.1),82-6*s,1.7,5-2*u,.009*sin(t*6))
+  lens((.044*sin(6*t),y,z),(.332+u*.88,y+2.64-2.148*s+.31*sin(u*pi),z+5.1),86-8*s,1.7,5-2*u,.009*sin(t*6))
  if id==1:
   lens((.093*sin(t*5.8),1.515+bob,1.64+u*7.151),(-.58+1.57*s,1.13+.42*s,8.35+u*7.151),75,1.3,4.7+4*s,.013*sin(t*5.8))
  if id==2:
@@ -327,13 +330,22 @@ def camera(id,t,u):
  if id==8:
   lens(lerp((8.164,1.389,2.695),(9.312,1.551,2.477),u),(10.935,1.376,1.491),83-14*s,2.1,2.94-1.36*s)
  if id==9:
-  lens(lerp((9.495,1.551,.231),(10.048,1.67,.228),u),(10.075+.09*u,1.579,.976),66-8*s,1.26,.898-.11*s)
+  lens(lerp((9.495,1.551,.231),(10.048,1.67,.228),u),(10.032+.11*u,1.579,.976),70-6*s,1.49,1.07-.31*s)
  if id==10:lens((0,1.272,-2.547-.572*u),(0,1.272,1.23),63,3.2,4)
 starts=[0,90,180,234,288,360,414,468,504,576,648,720]
 for shot in (range(11) if proof else [int(sys.argv[-1])]):
  build(shot)
  a,z=starts[shot:shot+2]
+ cam.animation_data_clear()
+ if not proof:
+  if hasattr(sc.render,"use_motion_blur"):sc.render.use_motion_blur=True
+  if hasattr(sc.render,"motion_blur_shutter"):sc.render.motion_blur_shutter=.29
+  for key in range(a,z):
+   camera(shot,key/24,(key-a)/(z-a))
+   cam.keyframe_insert(data_path='location',frame=key+1)
+   cam.keyframe_insert(data_path='rotation_euler',frame=key+1)
  for fr in ([(a+z)//2] if proof else range(a,z)):
+  sc.frame_set(fr+1)
   item=geometry('m'+str(fr))
   camera(shot,fr/24,(fr-a)/(z-a))
   sc.render.filepath=str((out/('%04d.jpg'%fr)).absolute())
