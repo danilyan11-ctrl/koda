@@ -5,64 +5,12 @@ on:
     paths: ['koda-vibe/film/render.cjs']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: koda-film-render
   cancel-in-progress: true
 jobs:
-  assets:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Export tour meshes and UV atlas
-        working-directory: koda-vibe/film
-        run: |
-          set -eo pipefail
-          mkdir -p site
-          git fetch --no-tags --depth=1 origin 7c4bbe20297edcfa22298240242ac83c7e64cf5f c55359e1da589915fa81119ebfaebf92523865cc
-          git show 7c4bbe20297edcfa22298240242ac83c7e64cf5f:koda-vibe/tour.html > site/tour.html
-          git show c55359e1da589915fa81119ebfaebf92523865cc:koda-vibe/rooms.png > site/rooms.png
-          node render.cjs extract
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tour-mesh
-          path: |
-            koda-vibe/film/site/*.bin
-            koda-vibe/film/site/atlas.png
-          retention-days: 1
-          if-no-files-found: error
-  dailies:
-    needs: assets
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: tour-mesh
-          path: koda-vibe/film/site
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: |
-          python -m pip install -q numpy==1.26.4 bpy==4.3.0
-          if ! command -v ffmpeg; then sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg fonts-dejavu-core; fi
-      - name: Inspect stills
-        working-directory: koda-vibe/film
-        run: |
-          set -eo pipefail
-          node render.cjs proof
-          python -P cycles.py proof > /tmp/proof 2>&1 || { tail -40 /tmp/proof; exit 1; }
-          for FILE in out/*.jpg; do
-            echo "STILL $FILE"
-            base64 -w 2000 "$FILE" | sed 's/^/IMAGE /'
-          done
   shot:
-    needs: assets
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -70,38 +18,27 @@ jobs:
       max-parallel: 19
       matrix:
         include:
-          - {shot: 0, part: 0, pieces: 3}
-          - {shot: 0, part: 1, pieces: 3}
-          - {shot: 0, part: 2, pieces: 3}
-          - {shot: 1, part: 0, pieces: 3}
-          - {shot: 1, part: 1, pieces: 3}
-          - {shot: 1, part: 2, pieces: 3}
-          - {shot: 2, part: 0, pieces: 1}
-          - {shot: 3, part: 0, pieces: 1}
-          - {shot: 4, part: 0, pieces: 2}
-          - {shot: 4, part: 1, pieces: 2}
-          - {shot: 5, part: 0, pieces: 1}
-          - {shot: 6, part: 0, pieces: 1}
-          - {shot: 7, part: 0, pieces: 1}
-          - {shot: 8, part: 0, pieces: 2}
-          - {shot: 8, part: 1, pieces: 2}
-          - {shot: 9, part: 0, pieces: 3}
-          - {shot: 9, part: 1, pieces: 3}
-          - {shot: 9, part: 2, pieces: 3}
-          - {shot: 10, part: 0, pieces: 1}
+          - {shot: 10, part: 0, pieces: 6}
+          - {shot: 10, part: 1, pieces: 6}
+          - {shot: 10, part: 2, pieces: 6}
+          - {shot: 10, part: 3, pieces: 6}
+          - {shot: 10, part: 4, pieces: 6}
+          - {shot: 10, part: 5, pieces: 6}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 52336226272
           name: tour-mesh
           path: koda-vibe/film/site
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: |
-          python -m pip install -q numpy==1.26.4 bpy==4.3.0
+          timeout 240s python -m pip install -q numpy==1.26.4 bpy==4.3.0 || timeout 240s python -m pip install --no-cache-dir -q numpy==1.26.4 bpy==4.3.0
           if ! command -v ffmpeg; then sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg fonts-dejavu-core; fi
       - name: Render animated 3D shot
         env:
@@ -125,16 +62,24 @@ jobs:
           compression-level: 0
           retention-days: 1
   finish:
-    needs: [shot, dailies]
+    needs: shot
     permissions:
       contents: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: shot-*
+          github-token: ${{ github.token }}
+          run-id: 52336226272
+          pattern: shot-[0-9]-*
+          merge-multiple: true
+          path: koda-vibe/film/out
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shot-10-*
           merge-multiple: true
           path: koda-vibe/film/out
       - name: Grade, score, validate and publish
