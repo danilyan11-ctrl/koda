@@ -1,3 +1,6 @@
+# Keep the film project directory out of Blender's add-on search path.
+import sys, os
+sys.path[:] = [p for p in sys.path if os.path.abspath(p) != os.path.dirname(os.path.abspath(__file__))]
 import bpy as b, sys, os, numpy as np, math, random, time
 from math import sin,cos,pi,radians
 from mathutils import Vector
