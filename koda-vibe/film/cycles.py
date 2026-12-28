@@ -344,7 +344,10 @@ for shot in (range(11) if proof else [int(sys.argv[-1])]):
    camera(shot,key/24,(key-a)/(z-a))
    cam.keyframe_insert(data_path='location',frame=key+1)
    cam.keyframe_insert(data_path='rotation_euler',frame=key+1)
- for fr in ([(a+z)//2] if proof else range(a,z)):
+ part,count=int(os.environ.get("PART","0")),int(os.environ.get("PARTS","1"))
+ assert 0<=part<count
+ first,last=a+(z-a)*part//count,a+(z-a)*(part+1)//count
+ for fr in ([(a+z)//2] if proof else range(first,last)):
   sc.frame_set(fr+1)
   item=geometry('m'+str(fr))
   camera(shot,fr/24,(fr-a)/(z-a))
