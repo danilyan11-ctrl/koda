@@ -33,16 +33,62 @@ jobs:
             koda-vibe/film/site/atlas.png
           retention-days: 1
           if-no-files-found: error
+  dailies:
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tour-mesh
+          path: koda-vibe/film/site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install -q numpy==1.26.4 bpy==4.3.0
+          if ! command -v ffmpeg; then sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg fonts-dejavu-core; fi
+      - name: Inspect stills
+        working-directory: koda-vibe/film
+        run: |
+          set -eo pipefail
+          node render.cjs proof
+          python -P cycles.py proof > /tmp/proof 2>&1 || { tail -40 /tmp/proof; exit 1; }
+          for FILE in out/*.jpg; do
+            echo "STILL $FILE"
+            base64 -w 2000 "$FILE" | sed 's/^/IMAGE /'
+          done
   shot:
     needs: assets
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 11
+      max-parallel: 19
       matrix:
-        shot: [0,1,2,3,4,5,6,7,8,9,10]
-        part: [0,1]
+        include:
+          - {shot: 0, part: 0, pieces: 3}
+          - {shot: 0, part: 1, pieces: 3}
+          - {shot: 0, part: 2, pieces: 3}
+          - {shot: 1, part: 0, pieces: 3}
+          - {shot: 1, part: 1, pieces: 3}
+          - {shot: 1, part: 2, pieces: 3}
+          - {shot: 2, part: 0, pieces: 1}
+          - {shot: 3, part: 0, pieces: 1}
+          - {shot: 4, part: 0, pieces: 2}
+          - {shot: 4, part: 1, pieces: 2}
+          - {shot: 5, part: 0, pieces: 1}
+          - {shot: 6, part: 0, pieces: 1}
+          - {shot: 7, part: 0, pieces: 1}
+          - {shot: 8, part: 0, pieces: 2}
+          - {shot: 8, part: 1, pieces: 2}
+          - {shot: 9, part: 0, pieces: 3}
+          - {shot: 9, part: 1, pieces: 3}
+          - {shot: 9, part: 2, pieces: 3}
+          - {shot: 10, part: 0, pieces: 1}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,13 +107,16 @@ jobs:
         env:
           ID: ${{ matrix.shot }}
           PART: ${{ matrix.part }}
-          PARTS: '2'
+          PARTS: ${{ matrix.pieces }}
         working-directory: koda-vibe/film
         run: |
           set -eo pipefail
           node render.cjs sequence "$ID"
           python -P cycles.py "$ID" > /tmp/renderlog 2>&1 || { tail -40 /tmp/renderlog; exit 1; }
           grep ^FRAME /tmp/renderlog
+          FILE=$(ls out/*.jpg | head -1)
+          ffmpeg -y -v error -i "$FILE" -vf "scale=640:360" -q:v 3 /tmp/review.jpg
+          base64 -w 2000 /tmp/review.jpg | sed 's/^/IMAGE /'
       - uses: actions/upload-artifact@v4
         with:
           name: shot-${{ matrix.shot }}-${{ matrix.part }}
@@ -76,7 +125,7 @@ jobs:
           compression-level: 0
           retention-days: 1
   finish:
-    needs: shot
+    needs: [shot, dailies]
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -95,14 +144,14 @@ jobs:
           if ! command -v ffmpeg; then sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg; fi
           test "$(ls out/*.jpg | wc -l)" = 720
           node render.cjs sound
-          ffmpeg -y -v error -framerate 24 -start_number 0 -i 'out/%04d.jpg' -i sound.wav -vf "format=yuv444p,vignette=PI/5.5,eq=saturation=1.075,noise=alls=2:allf=t+u,fade=in:0:16,fade=out:696:24,format=yuv420p" -c:v libx264 -preset fast -crf 16 -maxrate 19M -bufsize 28M -c:a aac -b:a 224k -movflags +faststart -metadata title="KODA VIBE / Перово • 03" KODA-VIBE.mp4
-          ffprobe -v error -show_entries stream=codec_name,nb_frames,width,height,duration:format=size KODA-VIBE.mp4
-          ffmpeg -xerror -v error -i KODA-VIBE.mp4 -f null -
-          test "$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 KODA-VIBE.mp4)" = 720
-          ffmpeg -y -v error -i KODA-VIBE.mp4 -vf "fps=1,scale=256:144,tile=5x6" -frames:v 1 -q:v 2 preview.jpg
+          ffmpeg -y -v error -framerate 24 -start_number 0 -i 'out/%04d.jpg' -i sound.wav -vf "format=yuv444p,vignette=PI/5.85,eq=saturation=1.045,unsharp=5:5:0.32:3:3:0,noise=alls=2:allf=t+u,fade=in:0:16,fade=out:696:24,format=yuv420p" -c:v libx264 -preset medium -crf 15 -maxrate 19M -bufsize 28M -c:a aac -b:a 224k -movflags +faststart -metadata title="KODA VIBE / Перово • 04" KODA-VIBE-04.mp4
+          ffprobe -v error -show_entries stream=codec_name,nb_frames,width,height,duration:format=size KODA-VIBE-04.mp4
+          ffmpeg -xerror -v error -i KODA-VIBE-04.mp4 -f null -
+          test "$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 KODA-VIBE-04.mp4)" = 720
+          ffmpeg -y -v error -i KODA-VIBE-04.mp4 -vf "fps=1,scale=256:144,tile=5x6" -frames:v 1 -q:v 2 preview-04.jpg
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- KODA-VIBE.mp4 preview.jpg
+          git add -- KODA-VIBE-04.mp4 preview-04.jpg
           git diff --cached --quiet && exit 0
-          git commit -m "Publish KODA VIBE 3.0 • Perovo in Cycles"
+          git commit -m "Publish KODA VIBE 4.0 • Night session"
           git push origin HEAD:main
