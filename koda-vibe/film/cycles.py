@@ -102,6 +102,7 @@ def text(s,p,height,c,rot=0,bold=True,power=2,spacing=1.06):
  o=obj(s,f)
  o.location=cv(p)
  o.rotation_euler=(pi/2,0,rot)
+ return o
 def mix(a,c,u):return a+(c-a)*u
 def lerp(a,c,u):return [mix(x,y,u) for x,y in zip(a,c)]
 def smooth(x):
@@ -178,7 +179,25 @@ def surface(k):
  if k in [30,33]:
   ps.inputs['Transmission Weight'].default_value=.87
   ps.inputs['Roughness'].default_value=.1
- if k>=40:
+ if 50<=k<=58:
+  ps.inputs['Roughness'].default_value={50:.211,51:.48,52:.62,53:.32,54:.115,55:.61,56:.398,57:.481,58:.273}[k]
+  if k in (50,54,58):
+   ps.inputs['Metallic'].default_value=.92 if k==50 else .55
+   ps.inputs['Coat Weight'].default_value=.66
+   ps.inputs['Coat Roughness'].default_value=.084
+  if k in (51,56):
+   ps.inputs['Subsurface Weight'].default_value=.064
+   ps.inputs['Subsurface Scale'].default_value=.004
+  if k in (52,55,57):
+   ps.inputs['Sheen Weight'].default_value=.24 if k!=57 else .07
+   tex=n('TexNoise');link(n('TexCoord').outputs['Generated'],tex.inputs[0])
+   tex.inputs['Scale'].default_value=475 if k!=57 else 324
+   tex.inputs['Detail'].default_value=2
+   bp=n('Bump')
+   bp.inputs['Distance'].default_value=.001
+   bp.inputs['Strength'].default_value=.48
+   link(tex.outputs[0],bp.inputs['Height']);link(bp.outputs[0],ps.inputs['Normal'])
+ if 40<=k<50:
   path=n('LightPath')
   depth=n('MapRange')
   for j,q in enumerate((6,66,0,.92),1):depth.inputs[j].default_value=q
@@ -217,7 +236,13 @@ def geometry(name):
  m=b.data.meshes.new('room')
  size=len(v)
  m.vertices.add(size);m.vertices.foreach_set('co',v.ravel())
- m.loops.add(size);m.loops.foreach_set('vertex_index',np.arange(size,dtype='i'))
+ corners=np.arange(size,dtype='i')
+ smooth_mask=(mid>=51)&(mid<=58)
+ if smooth_mask.any():
+  take=np.flatnonzero(smooth_mask)
+  _,ix,inv=np.unique(np.column_stack((v[take],mid[take])),axis=0,return_index=True,return_inverse=True)
+  corners[take]=take[ix[inv]]
+ m.loops.add(size);m.loops.foreach_set('vertex_index',corners)
  m.polygons.add(size//3);m.polygons.foreach_set('loop_start',np.arange(0,size,3,dtype='i'))
  m.update()
  tint=m.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
@@ -227,6 +252,7 @@ def geometry(name):
  kinds,indices=np.unique(mid[::3],return_inverse=True)
  for j in kinds:m.materials.append(surface(int(j)))
  m.polygons.foreach_set('material_index',indices.astype('i').ravel())
+ m.polygons.foreach_set('use_smooth',smooth_mask[::3].copy())
  m.update()
  return obj('set '+str(name),m)
 
@@ -261,7 +287,12 @@ def build(id):
   else:
    light((-2.3,.24,7.61),warm,46,.4)
    light((3.83,6.1,7.5),ice,195,3,(1,0,9))
+ if id==0:
+  text('6',(1.47,1.805,1.36),.476,(1,.55,.09),power=4)
  if id==2:
+  text('МЕТАЛЛУРГОВ',(1.48,2.339,-.28),.162,(.95,.968,1),power=1.48)
+  text('5',(1.48,2.14,-.28),.321,(.95,.97,1),power=1.7)
+  text('KODA',(.02,1.52,3.848),.274,(1,.9,.72),power=2,spacing=1.21)
   light((0,2.502,-.741),warm,104,.24)
   light((-.3,2.174,1.936),cream,92,.3)
   light((-2,2.81,-3),ice,100,2.7,(0,1,0))
@@ -270,6 +301,8 @@ def build(id):
   light((-1.95,2.26,.09),cream,69,.31)
   light((-1.21,.69,.65),violet,32,.31)
  if id==4:
+  light((4.41,1.72,1.89),(.19,.62,1),19,.47,(3.82,1.6,1.54))
+  light((3.45,1.939,.839),cream,7,.54,(3.81,1.57,1.51))
   light((2.44,1.68,3.583),cyan,36,.48)
   light((.437,1.923,2.315),warm,71,.34)
   light((2.981,2.33,1.668),cream,62,1.83,(1.6,.68,2.53))
@@ -281,6 +314,13 @@ def build(id):
   light((19.16,1.211,4.027),red,24,.4)
   light((18.442,1.24,1.58),violet,36,.58)
  if id==6:
+  for i,s in enumerate(['ПЕРОВО    /    02:17','Город стих.','Только бит и ливень.','Я спускаюсь ниже,','чтобы стать слышнее.','','KODA    •    TAKE  01']):
+   if not s:continue
+   page=text(s,(-.109,.807,.387-.034*i),.0165 if i!=0 else .019,(.028,.018,.014),power=0,bold=i in (0,6))
+   page.rotation_euler=(0,0,.023*sin(i*6.92))
+   page.data.extrude=.00003
+   page.data.bevel_depth=.00001
+   page.data.shear=.21
   light((.612,1.39,.773),violet,28,.43)
   light((-.464,1.367,.11),warm,21,.36)
  if id==7:
@@ -289,6 +329,10 @@ def build(id):
   light((14.526,1.359,3.614),ice,48,.5)
   light((16.66,1.21,3.28),warm,43,.52)
  if id in (8,9):
+  light((9.633,1.86,1.578),(.06,.43,1),17,.38,(9.86,1.58,.95))
+  light((10.226,1.919,.621),(1,.361,.182),4.8,.427,(9.83,1.56,.95))
+  light((10.493,1.457,1.178),(.74,.058,1),3,.25,(10,1.6,.956))
+  light((9.51,1.251,.569),(.118,.23,1),4.7,.3,(9.88,1.5,.96))
   for x in [8.14,10.94,12.27]:
    light((x,2.304,.356),ice,32,.52)
    light((x,2.272,3.71),violet,37,.58)
@@ -301,7 +345,7 @@ def build(id):
   light((8,.98,1.27),violet,22,.55)
  if id==10:
   text('KODA VIBE',(0,.893,1.19),.556,(1,.939,.804),power=3,spacing=1.19)
-  text('KODA MUSIC    /    ПЕРОВО',(0,.455,1.19),.119,(1,.34,.087),power=2,spacing=1.4)
+  text('KODA MUSIC    /    ПЕРОВО    /    МЕТАЛЛУРГОВ 5',(0,.455,1.19),.107,(1,.34,.087),power=2,spacing=1.4)
 def camera(id,t,u):
  s=smooth(u)
  bob=.028*sin(t*12)
@@ -319,18 +363,18 @@ def camera(id,t,u):
   lens((-1.642,1.43+max(0,-z-1.7)*.742+bob,z),(-1.718+.847*s,1.02,.656),84,2,2.08)
  if id==4:
   v=smooth((u-.22)*1.58)
-  lens(lerp((1.44,1.371,.543),(3.539,1.438,.502),s),(2.39+1.436*v,1.433-.102*v,3.575-2.089*v),84-7*v,1.76,3.25-2.34*v)
+  lens(lerp((1.38,1.349,.653),(3.723,1.477,.567),s),(2.39+1.438*v,1.392+.057*v,3.575-2.037*v),79-13*v,1.64,3.025-2.112*v,.009*sin(u*6))
  if id==5:
   k=smooth(min(1,u*1.65))
-  lens(lerp((18.433,1.794,2.395),(18.661,1.234,2.421),k),(19.54,1.637-.821*k,2.827),71,1.8,1.08)
+  lens(lerp((18.433,1.794,2.395),(18.661,1.197,2.421),k),(19.54,1.599-.7*k,2.827),61,1.68,.862)
  if id==6:
-  lens((-.235+.228*u,1.147,-.151),(.022+.06*u,.814,.292),48,2.24,.57-.05*u,-.08)
+  lens((-.235+.228*u,1.233,-.098),(-.079+.158*u,.805,.303),45,2.7,.609-.039*u,-.052)
  if id==7:
   lens(lerp((14.57,1.59,1.092),(14.987,1.311,1.738),s),(15.701,1.141,3.414),78-9*u,2,2.17)
  if id==8:
-  lens(lerp((8.164,1.389,2.695),(9.312,1.551,2.477),u),(10.935,1.376,1.491),83-14*s,2.1,2.94-1.36*s)
+  lens(lerp((8.15,1.327,2.623),(9.196,1.515,2.37),u),(10.953-.837*s,1.344+.187*s,1.38-.24*s),77-18*s,1.83,3.19-1.642*s,-.013*sin(pi*u))
  if id==9:
-  lens(lerp((9.495,1.551,.231),(10.048,1.67,.228),u),(10.032+.11*u,1.579,.976),70-6*s,1.49,1.07-.31*s)
+  lens(lerp((9.698,1.464,.162),(10.178,1.68,.271),u),(10.079-.061*s,1.578+.033*s,.967),60-4*s,1.82,.978-.232*s,.018-.031*u)
  if id==10:lens((0,1.272,-2.547-.572*u),(0,1.272,1.23),63,3.2,4)
 starts=[0,90,180,234,288,360,414,468,504,576,648,720]
 for shot in (range(11) if proof else [int(sys.argv[-1])]):
