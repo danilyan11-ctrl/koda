@@ -57,7 +57,7 @@ function scene(id,frame,motion){
  let start=[0,90,180,234,288,360,414,468,504,576,648],end=[...start.slice(1),720],u=(frame-start[id])/(end[id]-start[id]),t=frame/24
  let seed=505,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),A=[],weather,wet,exposure,setup=()=>{},lamp=()=>{},halo=()=>{}
  const {sin,cos,abs,min,max,sqrt,pow,PI,floor,atan2,hypot,exp}=Math,cl=x=>max(0,min(1,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=x=>cl(x)**2*(3-2*cl(x)),rgb=n=>[n>>16,n>>8&255,n&255],add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,f)=>a.map(v=>v*f),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>mul(a,1/(hypot(...a)||1)),cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
-let time=t;const black=0x20232b,steel=0x8e99a5,white=0xe6e1d7,gold=0xff9944,red=0xff1610,blue=0x468dff,cyan=0x83efff,shade=()=>{}
+let time=t;const black=0x20232b,steel=0x8e99a5,white=0xe6e1d7,gold=0xff9944,red=0xe70804,blue=0x468dff,cyan=0x83efff,shade=()=>{}
 let T=p=>p
 
  function paint(points,c,m=0){
@@ -226,7 +226,9 @@ for(let j of [-1,1]){
 rod([x+.124*j,.91,z],[x+j*.16,.11,z-.04],.125,black,3,.094)
 orb(x+.16*j,.099,z-.092,.133,.085,.216,0x848286)
 }
-rod([x,.83,z],[x,1.42,z],.234,shirt,3,.267,12)
+rod([x,.83,z],[x,1.42,z],.234,shirt,3,.267,22)
+rod([x,1.344,z+.06],[x,1.503,z+.043],.237,black,3,.174,19)
+for(let f of [-1,1])rod([x+.043*f,1.43,z-.215],[x+.065*f,1.222,z-.263],.005,steel,0,.005,5)
 orb(x,1.42,z+.05,.318,.118,.24,shirt,3)
 rod([x,1.33,z],[x,h,z],.093,skin)
 orb(x,h,z,.129,.166,.134,skin,0,14)
@@ -277,7 +279,18 @@ rod([x,1.29,z],[x,y,z],.098,skin)
 orb(x,y,z,.139,.174,.159,skin,0,19)
 orb(x,y-.092,z+.061,.113,.09,.13,0x241622)
 orb(x,y+.122,z-.018,.158,.157,.177,0x131221,3)
-rod([x,y+.059,z],[x,y+.128,z],.177,0x241d2a,3,.169,24)
+rod([x,y+.059,z],[x,y+.128,z],.177,0x14141c,3,.169,44)
+for(let j=0;j<72;j++){
+ let a=j*PI/36
+ rod([x+.177*cos(a),y+.061,z+.177*sin(a)],[x+.168*cos(a),y+.129,z+.168*sin(a)],.00283,0x222029,3,.003,4)
+}
+for(let j of [-1,1]){
+ let line=k=>[x+j*.196,y+.212*k,z-.033+.02*sin(k*PI)]
+ rod(line(0),line(.59),.014,steel,5)
+ rod([x+.28*j,1.421,z],[x+.228*j,1.3,z+.135],.074,0x11131b,3,.051)
+}
+rod([x,y-.122,z-.068],[x,1.369,z-.027],.176,0x141321,3,.235)
+
 orb(x,y-.022,z+.151,.039,.037,.036,skin)
 orb(x+.086,y+.005,z+.113,.019,.005,.021,black);rod([x+.065,y+.024,z+.148],[x+.106,y+.026,z+.107],.008,black)
 orb(x+.06,y-.078,z+.156,.031,.004+.011*abs(sin(t*16)),.02,0x100d17)
@@ -290,6 +303,18 @@ for(let i=0;i<5;i++){let q=k=>[x+j*.187*cos(k*.316),y+.282*sin(k*.316),z];rod(q(
 if(j>0)for(let i=0;i<4;i++){let r=[x+.232,y-.014,z+.038-i*.028];rod(r,add(r,[-.021,.096-.008*abs(2-i),.023]),.014,skin)}
 }
 
+for(let j=0;j<38;j++){
+  const h=1.575+j*.00317
+  rod([10.381,h,.969],[10.381,h+.00133,.969],.0456,0xc0c1c6,5,.0456,25)
+}
+for(let j=0;j<24;j++){
+  let a=j*PI/12,q=[10.381+.045*sin(a),1.565,.969+.045*cos(a)]
+  rod(q,add(q,[0,.131,0]),.0009,0x64666e,5,.0009,4)
+  let ring=j=>[10.257,1.565+.112*cos(j*.261799),.969+.112*sin(j*.261799)]
+  rod(ring(j),ring(j+1),.005,0x343238,5)
+}
+rod([10.381,1.561,.969],[10.381,1.574,.969],.046,0xdfb767,5,.046,25)
+rod([10.381,1.696,.969],[10.381,1.707,.969],.046,steel,5,.046,25)
 for(let j=0;j<20;j++){
 let q=a=>[10.381+.081*sin(a),1.472,.969+.076*cos(a)]
 rod(q(j*.31416),q((j+1)*.31416),.004,steel,5)
@@ -301,7 +326,7 @@ if(j%4===0)rod(q(j*.31416),[10.38,1.414,.969],.004,black)
  if(id===0||id===1){
  if(!motion)outside(t)
  else{
- let carz=49-5.8*t
+ let carz=45-5.68*t
  auto(-7.3,carz,0x33404a,-1)
  auto(-10.62,3+t*4,0x38313b)
  for(let j=0;j<3;j++){
@@ -316,6 +341,21 @@ if(j%4===0)rod(q(j*.31416),[10.38,1.414,.969],.004,black)
  rod([x+k*.18,h-.061,z],[x+k*.254,h-.638,z-k*s*.6],.094,coat,3,.063)
  }}}
  }
+ if(motion&&id<3){
+ seed=924
+ for(let j=0;j<3200;j++){
+   let x=((rand()*15+t*.61)%15)-7.5,z=rand()*21-(id==2?7:2),y=(rand()*7+560-t*(4.7+rand()*1.5))%7
+   if(z<0&&id===0||z>-1.9&&id===2)continue
+   let dy=.064+.085*rand(),w=.0007+.0013*rand()
+   paint([[x,y,z],[x+w,y,z],[x-.016+w,y+dy,z],[x-.016,y+dy,z]],j%5===0?0x827d70:0x48536c,-.8)
+ }
+ for(let j=0;j<62;j++){
+  let a=rand()*20+t*4,x=rand()*8-4+.72*sin(a*.33),z=rand()*18-1,y=(rand()*6+30-t*.811)%6
+  if(id===2)z=-2-z*.21
+  let c=.042*sin(a),d=.046*cos(a)
+  paint([[x-c,y-d,z],[x,y+.023,z-.038],[x+c,y+d,z],[x,y-.021,z+.034]],j%2?0xa64a14:0xc88125)
+ }
+}
  if(id===2)entry(t)
  if(motion&&id===4)people(11.25+u*2.249)
  if(motion&&id===5)people(13.5+u*1.499)
