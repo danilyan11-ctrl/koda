@@ -41,9 +41,8 @@ jobs:
         working-directory: koda-vibe/film
         run: |
           set -eo pipefail
-          node render.cjs sequence "$ID"
           export PARTS=4
-          export PART
+          node render.cjs sequence "$ID"
           grep 'for fr in' cycles.py
           python -P cycles.py "$ID" > /tmp/renderlog 2>&1 || { tail -40 /tmp/renderlog; exit 1; }
           grep ^FRAME /tmp/renderlog || true
