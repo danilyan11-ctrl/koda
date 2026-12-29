@@ -116,6 +116,24 @@
 }
 @media(max-width:355px){#kv #hero button{font-size:13px;padding:0 8px}#kv #hero .shortcuts button span{display:none}#kv #use{min-width:0;font-size:13px;padding:0 9px}#kv #place{font-size:13px;padding:0 9px}#kv #bottom{left:108px;right:7px;gap:5px}}
 @media(prefers-reduced-motion:reduce){#kv .nudge{animation:none}}
+
+#kv #list .pt.from:after{content:'';position:absolute;top:7px;right:2px;width:4px;height:4px;border-radius:50%;background:#a4f6da}
+#kv #list .pt.south.from:after{top:auto;bottom:6px}
+#kv #list .pt.to:after{content:'↓';color:#0a2724;background:#adffed;font-size:15px;line-height:20px;position:absolute;top:40%;z-index:2;border-radius:50%;width:20px;height:20px}
+#kv #list .pt.south.to:after{content:'↑';bottom:40%;top:auto}
+#kv #list .pt.sel:after{background:white}
+#kv #list .pt i{min-height:0}
+#kv #hero .shortcuts button{font-weight:550}
+#kv #hero .cover .tiny{color:#e8e5e8}
+#kv #hero #go{box-shadow:0 6px 24px #98ffd615}
+@media(min-width:640px) and (max-height:520px){
+ #kv[data-panel=studio] #card{width:93%;max-width:785px}
+ #kv[data-panel=studio] #list{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #kv[data-panel=studio] #list .label,#kv[data-panel=studio] #list .number,#kv[data-panel=studio] #list .eyebrow{grid-column:1/-1}
+ #kv[data-panel=studio] #list button{min-height:44px;font-size:13px;padding:8px 4px}
+ #kv[data-panel=studio] #list .label{padding:1px 0}
+ #kv[data-panel=studio] #list .lane{height:44px}
+}
 </style>
 <canvas id="view"></canvas><canvas id="fx"></canvas><div id="veil"></div>
 <div id="hero"><div class="row logo"><svg viewBox="0 0 200 319"><path d="M100 6 Q105 6 106 15 L117 110 Q118 119 126 121 L182 133 Q194 136 182 140 L126 150 Q118 152 117 162 L105 302 Q100 319 95 302 L83 162 Q82 152 74 150 L18 140 Q6 136 18 133 L74 121 Q82 119 83 110 L94 15 Q95 6 100 6Z M39 119 Q43 83 66 66 L56 103 M161 119 Q157 83 134 66 L144 103 M29 152 Q19 250 87 279 Q41 241 44 156 M171 152 Q181 250 113 279 Q159 241 156 156" stroke="currentColor" stroke-width="8" fill="none" stroke-linejoin="round"/></svg>KODA MUSIC<span class="status tiny">SESSION 01</span></div>
@@ -1067,7 +1085,7 @@ return !doors.some(o=>nearDoor(o,a,b))}
 function tell(txt,sec=3){$('msg').hidden=false;$('msg').textContent=txt;deadline=t+sec}
 function reset(){keys={};stick=look=null;tx=tz=vx=vz=0;$('stick').style.transform='none'}
 function close(){clearTimeout(aiTimer);silence();peerPage=studioPage=boardOpen=false;delete root.dataset.panel;action=null;marks=[];modalId++;if(stream)stream.getTracks().forEach(k=>k.stop());stream=null;sheet.hidden=true;$('list').replaceChildren();reset()}
-function startPanel(name){close();route=-1;$('title').textContent=name;sheet.hidden=false;$('card').scrollTop=0;$('card').className='nudge'}
+function startPanel(name){close();needsFrame=true;route=-1;$('title').textContent=name;sheet.hidden=false;$('card').scrollTop=0;$('card').className='nudge'}
 function div(c,v=''){let e=document.createElement('div');e.className=c;e.textContent=v;$('list').append(e);return e}
 function btn(s,f,c=''){let e=document.createElement('button');e.textContent=s;e.className=c;e.onclick=f;$('list').append(e);return e}
 function moveTo(p){[x,z,yaw,pitch]=p;room=inRoom(x);reset();goal=null;lift=0}
@@ -1094,7 +1112,7 @@ let item=spaces.find(([x,z,X,Z])=>x<=a&&a<=X&&d>=z-.999&&d<=Z);if(item)visit(ite
 function places(){
 startPanel('Комнаты');floorPlan();names.forEach((n,i)=>btn(n,()=>visit(i),i===room?'light':''));
 btn('Экскурсия',()=>visit(0,true));div('label','Слева двигайся, справа поворачивайся. Коснись метки на предмете или открой меню действий внизу.');
-btn(compactLens?'Камера · стандарт':'Камера · ближе',()=>{compactLens=!compactLens;save('compact',compactLens);close();resize();tell(compactLens?'Крупный план':'Обычный объектив',1.25)},'wide');btn(still?'Включить покачивание':'Убрать покачивание',()=>{still=!still;save('still',still);places()});btn('Обзор ×'+getSaveRate.toFixed(1),()=>{getSaveRate=getSaveRate<.9?1:getSaveRate<1.2?1.4:.7;save('swipe',getSaveRate);places()});btn(eco?'Обычная графика':'Экономить заряд',()=>{eco=!eco;save('eco',eco);quality=eco?.68:1;close();resize()});btn('На заставку',()=>{close();live=false;seat='';smoking=false;track=0;if(ac)radio.gain.setTargetAtTime(0,ac.currentTime,.08);moveTo(spots[2]);$('hud').hidden=true;$('hero').hidden=false})
+btn(compactLens?'Камера · стандарт':'Камера · ближе',()=>{compactLens=!compactLens;save('compact',compactLens);close();resize();tell(compactLens?'Крупный план':'Обычный объектив',1.25)},'wide');btn(still?'Включить покачивание':'Убрать покачивание',()=>{still=!still;save('still',still);places()});btn('Обзор ×'+getSaveRate.toFixed(1),()=>{getSaveRate=getSaveRate<.9?1:getSaveRate<1.2?1.4:.7;save('swipe',getSaveRate);places()});btn(eco?'Обычная графика':'Экономить заряд',()=>{eco=!eco;save('eco',eco);quality=eco?.68:1;close();resize()});btn('На заставку',()=>{close();live=false;leave();seat='';smoking=false;track=0;if(ac)radio.gain.setTargetAtTime(0,ac.currentTime,.08);moveTo(spots[2]);$('hud').hidden=true;$('hero').hidden=false})
 }
 function station(i){sound();track=i;beat=0;if(ac){songTime=ac.currentTime;radio.gain.cancelScheduledValues(songTime);radio.gain.setTargetAtTime(i?volume:0,songTime,.09)}close();tell(['Тишина','После дождя','Сумерки','Ночная сессия'][i])}
 function soundPanel(){startPanel('В наушниках');['Тишина','После дождя','Сумерки','Ночная сессия'].forEach((n,i)=>btn(n,()=>station(i),i===track?'light':''))}
@@ -1176,7 +1194,7 @@ function sane(q){
 
 function getSave(id,def){try{return JSON.parse(localStorage.getItem('koda.v5.'+id))??def}catch{return def}}
 function save(id,val){try{localStorage.setItem('koda.v5.'+id,JSON.stringify(val))}catch{}}
-let localGame=getSave('match',null),mode='duo',onlineGame=opening(),picked=-1,boardOpen=false,confirmReset=false,aiTimer,cacheMoves=null
+let localGame=getSave('match',null),mode='duo',onlineGame=opening(),picked=-1,boardOpen=false,aiTimer
 if(!sane(localGame))localGame=opening()
 else if(getSave('mode','duo')==='bot')mode='bot'
 function current(){return mode==='net'?onlineGame:localGame}
@@ -1202,11 +1220,11 @@ function openMatch(next,newOne=false){
  if(next!=='net'){save('mode',mode);save('match',localGame)}
  startPanel('Нарды');boardOpen=true;root.dataset.panel='game';picked=-1;paintBoard()
 }
-function submit(cmd,remote=false){
+function submit(cmd){
  let q=current()
  if(mode==='net'){
   if(!linked())return
-  if((q.p||1)!==(remote?-1:host?1:-1))return
+  if((q.p||1)!==(host?1:-1))return
   if(!host){send({k:'move',v:cmd,r:q.rev});return}
  }
  if(!play(q,cmd,die))return
@@ -1235,8 +1253,8 @@ function paintBoard(){
  }
  for(let i=13;i<=24;i++)cell(i);for(let i=12;i>0;i--)cell(i)
  let bar=p===1?25:0,tray=p===1?26:27
- let line=div('score','Выведено  ·  ○ '+q.b[26]+'   ● '+(-q.b[27])+'      Бар  ·  ○ '+q.b[25]+'   ● '+(-q.b[0]))
- let note=div('hint',won?'Все 15 шашек дома':!own?(bot?'Студия выбирает ход…':'Вы играете за '+(host?'белых':'чёрных')):!q.roll.length?'Бросьте кости':!moves.length?(q.d.length?'Ходов больше нет':'Все ходы сделаны'):q.b[bar]?'Верните шашку с бара':picked<0?'Выберите шашку':'Выберите подсвеченный пункт')
+ div('score','Выведено  ·  ○ '+q.b[26]+'   ● '+(-q.b[27])+'      Бар  ·  ○ '+q.b[25]+'   ● '+(-q.b[0]))
+ div('hint',won?'Все 15 шашек дома':!own?(bot?'Студия выбирает ход…':'Вы играете за '+(host?'белых':'чёрных')):!q.roll.length?'Бросьте кости':!moves.length?(q.d.length?'Ходов больше нет':'Все ходы сделаны'):q.b[bar]?'Верните шашку с бара':picked<0?'Выберите шашку':'Выберите подсвеченный пункт')
  if(won){if(!on)btn('Ещё партия',()=>openMatch(mode,true),'light');else if(host)btn('Реванш',()=>{onlineGame=opening();send({k:'state',q:onlineGame});paintBoard()},'light');btn('К столу',boardLobby);return}
  if(own&&moves.length&&q.b[bar]&&picked!==bar){picked=bar;return paintBoard()}
  if(own){
@@ -1257,7 +1275,7 @@ function paintBoard(){
 
 // Four bars per voice, 80 BPM. The audio clock drives capture, count-in and playback.
 const rate=32000,N=rate*12
-let clips=[null,null],mixGain=[1,1,.69],offset=[0,0],layer=false,beatPCM=null,takeId=0,cleanup=()=>{},studioPage=false,listen=false,recording=false,offer=null,incoming=null
+let clips=[null,null],mixGain=[1,1,.69],offset=[0,0],layer=false,beatPCM=null,cleanup=()=>{},studioPage=false,listen=false,recording=false,offer=null,incoming=null
 function beatLoop(){
  if(beatPCM)return beatPCM
  let out=beatPCM=new Float32Array(N),rng=1086
@@ -1303,6 +1321,7 @@ function waveform(block,data,col){
  b.fillStyle=col;b.fillRect(i*4,38-min(37,height),2.6,min(37,height)*2)}
 }
 function micPanel(msg=''){
+ if(typeof msg!=='string')msg=''
  startPanel('Запись');studioPage=true;root.dataset.panel='studio'
  if(track){track=0;if(radio)radio.gain.setTargetAtTime(0,ac.currentTime,.025)}
  div('eyebrow','KODA MUSIC   /   80 BPM    ·    4 ТАКТА')
@@ -1312,9 +1331,9 @@ function micPanel(msg=''){
  let name=i?'B':'A',pcm=clips[i],lane=div('lane')
  waveform(lane,pcm,i?'#c4abff':'#8dead8')
  let a=document.createElement('b');a.textContent=name;lane.append(a)
- let rec=btn((pcm?'Перезаписать ':'● Записать ')+name,()=>capture(i),'record')
+ btn((pcm?'Перезаписать ':'● Записать ')+name,()=>capture(i),'record')
  if(!pcm){
- let file=btn('Из файла',()=>input.click()),input=document.createElement('input');input.type='file';input.hidden=true;input.accept='audio/*';lane.append(input)
+ btn('Из файла',()=>input.click());let input=document.createElement('input');input.type='file';input.hidden=true;input.accept='audio/*';lane.append(input)
  input.onchange=async()=>{let f=input.files[0],id=modalId;if(!f)return
  try{if(f.size>24000000)throw Error();sound();let d=await ac.decodeAudioData(await f.arrayBuffer());if(id!==modalId)return;let a=new Float32Array(N),src=d.getChannelData(0);for(let n=0;n<N;n++)a[n]=src[floor(n*d.sampleRate/rate)]||0;clips[i]=a;micPanel('Добавлено до 12 секунд из начала файла')}catch{if(id===modalId)micPanel('Нужен аудиофайл до 24 МБ, например WAV или M4A.')}}
  }else btn('Настроить '+name,()=>editVoice(i))
@@ -1323,7 +1342,7 @@ function micPanel(msg=''){
  let line=div('smallRow','Бит'),f=document.createElement('input');f.type='range';f.setAttribute('aria-label','Громкость бита');f.min=0;f.max=1;f.step=.01;f.value=mixGain[2];f.oninput=()=>{mixGain[2]=+f.value;if(listen)micPanel()};line.append(f)
  let b=btn(clips.some(Boolean)?'▶ Слушать':'▶ Послушать бит',()=>preview(b),'light')
  btn('Сохранить WAV',exportSong).disabled=!clips.some(Boolean)
- div('label','Дубли хранятся до перезагрузки. Сохрани WAV перед выходом. Запись уходит другу только по кнопке отправки.')
+ div('label','До перезагрузки записи остаются здесь. Сохрани WAV перед выходом. Передача другу — только по кнопке в настройках дубля.')
 }
 function editVoice(i){
  startPanel('Дорожка '+(i?'B':'A'));studioPage=true
@@ -1426,7 +1445,7 @@ function leave(msg=''){
  let h=peer,c=wire;peer=wire=who=null;offer=incoming=null;connecting=false;roomCode='';onlineText=msg
  try{c?.close();h?.destroy()}catch{}
  if(boardOpen&&mode==='net')boardLobby()
- if(mode==='net')mode=getSave('mode','duo')
+ if(mode==='net')mode=getSave('mode','duo')==='bot'?'bot':'duo'
  displayNet();if(msg&&!peerPage)tell(msg)
 }
 function lobby(){
@@ -1435,9 +1454,9 @@ function lobby(){
  if(roomCode)div('code',roomCode.slice(0,4)+' '+roomCode.slice(4))
  if(onlineText)div('label',onlineText)
  if(linked()){
- div('label','Оранжевый маяк показывает друга. У каждого своя камера. За столом хозяин играет белыми, гость — чёрными.')
+ div('label','Оранжевые наушники отмечают друга. За столом хозяин играет белыми, гость — чёрными. Для дуэта запишите голос и нажмите «Настроить» → «Отправить другу».')
  btn('К нардам',()=>{visit(1);openMatch('net')},'wide light')
- btn('К другу',()=>{if(who)visit(inRoom(who[0]));else close()})
+ btn('К другу',()=>{if(!who){close();tell('Ждём позицию друга');return}let [a,,b]=who;visit(inRoom(a));for(let j of [0,1,-1,2,-2,3]){let u=a+1.3*sin(j),v=b+1.3*cos(j);if(allowed(u,v)&&inRoom(u)===room){moveTo([u,v,atan2(a-u,b-v),-.06]);break}}})
  btn('К микрофону',()=>{visit(2);micPanel()})
  }else if(!connecting){
  btn('Создать комнату',()=>connectRoom(''),'wide light')
@@ -1541,15 +1560,15 @@ sheet.onclick=e=>{if(e.target===sheet&&!recording)close()};
 window.addEventListener('keydown',e=>{if(!live)return;if(e.code==='Escape'){if(!sheet.hidden)close();else if(seat)stand();else places();return}if(!sheet.hidden)return;keys[e.code]=1;if(!e.repeat&&e.code==='KeyE')$('use').click();if(!e.repeat&&e.code==='KeyM')menu();route=-1});
 window.addEventListener('keyup',e=>keys[e.code]=0);
 window.addEventListener('blur',reset);view.addEventListener('lostpointercapture',e=>{if(look?.i===e.pointerId||stick?.i===e.pointerId)reset()});window.addEventListener('pagehide',()=>{silence();leave()});
-document.addEventListener('visibilitychange',()=>{reset();if(document.hidden){if(stream||recording)close();if(ac)ac.suspend().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{reset();if(document.hidden){if(stream||recording)close();if(listen)silence();if(ac)ac.suspend().catch(()=>{})}else if(ac)ac.resume().catch(()=>{})});
 let marks=[];
 view.onpointerdown=e=>{if(!live||!sheet.hidden)return;route=-1;let p={i:e.pointerId,x:e.clientX,y:e.clientY,m:0};view.setPointerCapture(p.i);
 let bounds=view.getBoundingClientRect();if(!seat&&!stick&&e.clientX-bounds.left<root.clientWidth*.46&&e.clientY-bounds.top>root.clientHeight*.46)stick=p;else if(!look)look=p};
 view.onpointermove=e=>{let i=e.pointerId;if(stick?.i===i){
-let a=e.clientX-stick.x,b=e.clientY-stick.y,r=max(34,hypot(a,b));stick.m=hypot(a,b);tx=a/r;tz=-b/r;$('stick').style.transform='translate('+tx*25+'px,'+(-tz*25)+'px)'}
+let a=e.clientX-stick.x,b=e.clientY-stick.y,r=max(34,hypot(a,b));stick.m=max(stick.m,hypot(a,b));tx=abs(a)<3?0:a/r;tz=abs(b)<3?0:-b/r;$('stick').style.transform='translate('+tx*25+'px,'+(-tz*25)+'px)'}
 if(look?.i===i){let a=e.clientX-look.x,b=e.clientY-look.y;look.x+=a;look.y+=b;look.m+=hypot(a,b);let rate=2.22/max(335,root.clientHeight*F)*(getSaveRate);yaw+=a*rate;pitch=cl(pitch-b*rate,-1.23,1.17)}};
 view.onpointercancel=view.onpointerup=e=>{let p=look?.i===e.pointerId?look:stick?.i===e.pointerId?stick:null;if(!p)return;if(p===look)look=null;else{stick=null;tx=tz=0;$('stick').style.transform='none'}
-if(e.type==='pointerup'&&p.m<9){let b=view.getBoundingClientRect(),m=marks.find(m=>hypot((e.clientX-b.left)*w/b.width-m.X,(e.clientY-b.top)*h/b.height-m.Y)<32*w/b.width);if(m)m.a.f()}};
+if(e.type==='pointerup'&&p.m<9){let b=view.getBoundingClientRect(),dist=m=>hypot((e.clientX-b.left)*w/b.width-m.X,(e.clientY-b.top)*h/b.height-m.Y),m=marks.sort((a,b)=>dist(a)-dist(b))[0];if(m&&dist(m)<30*w/b.width)m.a.f()}};
 const ang=(a,b)=>atan2(sin(b-a),cos(b-a));
 function tick(dt){
 let changed=false;for(let o of doors){if(o.goal!==o.f){let k=o.f+cl(o.goal-o.f,-dt*1.78,dt*1.78);if(!seat&&nearDoor(o,x,z,k))o.goal=1-o.goal;else{o.f=k;changed=true}}}if(changed)refresh();
@@ -1576,9 +1595,9 @@ if(t>deadline)$('msg').hidden=true;
 if(root.dataset.room!==names[room]){root.dataset.room=names[room];$('place').textContent=names[room]}
 $('pad').hidden=!!seat||route>=0;
 }
-let getSaveRate=cl(Number(getSave('swipe',1))||1,.65,1.65),still=!!getSave('still',window.matchMedia('(prefers-reduced-motion: reduce)').matches);let aspect=1,compactLens=!!getSave('compact',false),lastW=0,lastH=0;
+let needsFrame=true;let getSaveRate=cl(Number(getSave('swipe',1))||1,.65,1.65),still=!!getSave('still',window.matchMedia('(prefers-reduced-motion: reduce)').matches);let aspect=1,compactLens=!!getSave('compact',false),lastW=0,lastH=0;
 function resize(){
-const {width:W,height:H}=view.getBoundingClientRect();if(!(W>1&&H>1))return;
+needsFrame=true;const {width:W,height:H}=view.getBoundingClientRect();if(!(W>1&&H>1))return;
 const k=min(2.4,devicePixelRatio||1,sqrt(1680000/(W*H)))*quality;
 const cw=Math.round(W*k),ch=Math.round(H*k);
 if(view.width!==cw||view.height!==ch){view.width=fx.width=cw;view.height=fx.height=ch}
@@ -1626,7 +1645,7 @@ if(live&&!eco&&sheet.hidden&&elapsed<.3){
 low=cl(low+(elapsed>.043?1:-.7),-150,34);
 if(low>32&&quality>.72){quality=max(.72,quality*.87);low=0;resize()}
 if(low< -145&&quality<1){quality=min(1,quality+.055);low=0;resize()}}
-tick(dt);music();if(sheet.hidden||goal||linked()||!live)render();requestAnimationFrame(frame)}
+tick(dt);music();if(sheet.hidden||goal||linked()||!live||needsFrame){render();needsFrame=false}requestAnimationFrame(frame)}
 eco=!!getSave('eco',false);quality=eco?.68:1;studioBuild();resize();render();requestAnimationFrame(frame);
 view.addEventListener('webglcontextlost',e=>{e.preventDefault();tell('Графика приостановлена',8)});
 view.addEventListener('webglcontextrestored',()=>{if(!clips.some(Boolean)&&!recording)location.reload();else{micPanel('Сохрани запись, затем перезагрузи игру для восстановления графики.')}})
