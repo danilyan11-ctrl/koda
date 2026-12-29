@@ -12,7 +12,7 @@ struct V{
  V unit()const{return *this*(1/sqrt(dot(*this)+1e-14));}
 };
 V up{0,0,1},ex{1,0,0},ey{0,1,0},cam,F,U,R;
-V snow{126,154,185},ink{12,18,30},gold{520,285,90},warm{285,148,55},fog{55,70,94},red{167,32,28};
+V snow{111,141,175},ink{12,18,30},gold{520,285,90},warm{285,148,55},fog{55,70,94},red{167,32,28};
 double f=920,T;
 mt19937 rng(154);
 double rr(){return rng()/4294967296.;}
@@ -98,16 +98,22 @@ State sim(double time){
 const double ground=-227;
 double bank(double x){return 274+93*sin(.0026*x-.4);}
 double hash2(int a,int b){unsigned k=(unsigned)a*747796405u+(unsigned)b*2891336453u;k=(k^(k>>16))*2246822519u;k=(k^(k>>13))*3266489917u;return (k^(k>>16))/4294967296.;}
+double noise(double x,double y){
+ int i=floor(x),j=floor(y);x-=i;y-=j;
+ x=x*x*(3-2*x);y=y*y*(3-2*y);
+ return (hash2(i,j)*(1-x)+hash2(i+1,j)*x)*(1-y)+(hash2(i,j+1)*(1-x)+hash2(i+1,j+1)*x)*y;
+}
 void panorama(){
  for(int j=0;j<H;j++)for(int i=0;i<W;i++){
  V dir=F+R*((i-540)/f)+U*((960-j)/f);
  double e=-dir.z;
  V c={11,19,39};
- if(e<.02)c=c+V{84,79,80}*exp(-abs(e)*6);
+ c=c+V{58,59,63}*exp(-abs(e)*7)+V{20,18,18}*(noise(dir.x*4+8*dir.y,e*18)*exp(-abs(e)*4));
  if(e>.001){
  double d=(cam.z-ground)/e;V p=cam+dir*d;
  double x=p.x,y=p.y,dy=abs(y-bank(x)),h=hash2(floor(x/12),floor(y/16)),n=hash2(floor(x),floor(y));
- double u=abs(remainder(x*.95+y*.31,116)),v=abs(remainder(y*.95-x*.31,171));
+ double warp=260*noise(x/815,y/930)+50*noise(x/331,y/440);
+ double u=abs(remainder(x*.95+y*.31+warp,159)),v=abs(remainder(y*.95-x*.31+warp*.74,221));
  c=V{18,22,32}*(.5+h)+V{32,20,11}*n;
  if(dy<76){
  double ref=0;
@@ -118,11 +124,11 @@ void panorama(){
  }else{
  double road=min(min(u,v),abs(dy-91));
  if(road<8)c=V{103,63,38}*(.31+.64*n);
- if(abs(road-6)<1.36)c=gold*(.2+1.26*n);
+ if(abs(road-6)<1.02)c=gold*(.08+.91*n);
  if(road<3&&n>.69)c=(h>.44?gold:V{590,66,21})*n;
- if(n>.978)c=gold*h;
+ if(n>.96)c=gold*h;c=c*(.35+.82*noise(x/226,y/207));
  }
- double m=exp(-d*.00039);c=c*m+V{90,87,97}*(1-m);
+ double m=exp(-d*.00076);c=c*m+V{72,80,102}*(1-m);
  }
  buf[j][i]=c;
  }
@@ -132,13 +138,15 @@ void skyline(){
  for(int i=-24;i<=24;i++)for(int j=-7;j<=21;j++){
  double x=i*102+rr()*49,y=j*94+rr()*56;
  if(abs(y-bank(x))<121||(abs(x)<218&&y>335&&y<715))continue;
- double h=19+pow(rr(),3)*98;
+ double h=11+pow(rr(),3)*96;
  V p{x,y,ground},a=project(p+up*h);
  if(a.z<0||abs(a.x)*f>600*a.z+72*f||abs(a.y)*f>1100*a.z+170*f)continue;
  double l=19+hash2(i,j)*18;
  box(p+up*(h*.5),l,16,h*.5,V{24,31,42}*(.5+hash2(j,i)));
  box(p+up*h,l+1,17,1.3,{69,82,96});
- box(p+up*(h+2),l*.54,9,2,ink);
+ for(int a=0;a<6;a++){
+ V w=p+up*(h+1.3)+ex*((hash2(j+a,i)-.5)*l*1.6)+ey*(hash2(i,a)*19-9);
+ box(w,3.8,2.4,1.8,ink*1.8);if(a==0)dot3(w+up*2,1.14,V{332,19,3});}
  for(int k=0;k<h/4;k++)for(int u=-5;u<=5;u++){
  double value=hash2(i*500+k*13+u,j);
  if(value<.54)continue;
@@ -236,7 +244,7 @@ void track(){
  double k=.92+.044*sin(u*4+y)+.026*rr()-.14*exp(-pow(abs(u)-2.3,2)*2);
  V light{155,80,22};
  double shadow=exp(-pow(u/.69,2)-pow((y-lead.y+.12)/1.21,2))*exp(-.51*max(0.,lead.z-Z(lead.y)));
- k*=1-.48*shadow;
+ k*=1-.56*shadow;k*=.89+.10*noise(y*.63,u*2.7)+.09*noise(y*4,u*6);
  q(p,a,c,b,snow*k+light*(exp(-.51*pow(abs(u)-3,2))*(.5+.5*cos(y*pi/3))));
  }
  for(int d:{-1,1}){
@@ -245,8 +253,8 @@ void track(){
  q(p,b,b+ex*.036,p+ex*.036,snow*.69);}
  V o=P(3.54*d,y),next=P(3.54*d,y+.5);
  for(int j=0;j<5;j++){
- double l=rr()*.28;V g=o+V{d*(rr()*.21-.06),rr()*.5,l*.25};
- ball(g,.145+l,.26+l,.12+l,snow*(.68+.36*rr()));}
+ double l=rr()*.15;V g=o+V{d*(rr()*.21-.06),rr()*.5,l*.25};
+ ball(g,.28+l,.46+l,.08+l,snow*(.68+.36*rr()));}
  tube(o+up*.26,next+up*.26,.023,warm);
  if(i%4==0){
  tube(o-up*.36,o+up*.34,.032,ink);
@@ -311,16 +319,21 @@ int main(int argc,char**argv){
  if(shot==0){
  cam={-142+T*73,-91+67*T,235-T*70};
  target={-5,512,-87+22*T};
- f=1580;roll=-.089+.056*T;
+ f=1620;roll=-.048+.036*T;
  }else if(shot==2){
  double k=(T-4.8)/2.2;
- cam=p+V{7.5*cos(1.40*k),-3.4-5.8*sin(1.4*k),3.7-3.4*k};
- target=p+up*1.52;f=1460;roll=-.095+.14*k;
+ cam=p+V{8.8*cos(1.48*k),-6.8-4.9*sin(1.48*k),6.7-4.9*k};
+ target=p+up*1.16;f=1540;roll=-.095+.14*k;
  }else{
  double bump=T<7?0:exp(-max(0.,T-7.45)*9)*sin(max(0.,T-7.45)*33)*.135;
  cam=place(m)+up*(1.13+.012*sin(t*34)-bump)-V{dx(m.y),1,0}.unit()*.22;
  target=p+up*(1.18+.16*sin(t*2)+max(0.,T-7.8)*.49);
- f=1030;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
+ if(T>8.1){
+ double r=(T-8.1)/1.9;r=r*r*(3-2*r);
+ cam=cam+V{4*r,-8*r,6.6*r};
+ target=p+up*(1.45+1.1*r);
+ }
+ f=shot==3?1070:1030;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
  }
  F=(target-cam).unit();R=F.cross(up).unit();U=R.cross(F);
  R=R*cos(roll)+U*sin(roll);U=R.cross(F);
@@ -355,7 +368,12 @@ int main(int argc,char**argv){
  for(int j=0;j<H;j++){
  unsigned short row[W*3];
  for(int i=0;i<W;i++){
- V c=buf[j][i];row[3*i]=c.x;row[3*i+1]=c.y;row[3*i+2]=c.z;}
+ V c=buf[j][i];
+ if(depth[j][i]>.06){
+ double b=hash2(i,j)-.5;
+ c=c*(1+.085*b);
+ }
+ row[3*i]=c.x;row[3*i+1]=c.y;row[3*i+2]=c.z;}
  fwrite(row,2,W*3,out);}
  return pclose(out)!=0;
 }
