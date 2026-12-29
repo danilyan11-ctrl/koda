@@ -160,7 +160,7 @@ void skyline(){
  double x=i*4,y=bank(x)+d*83;
  V p{x,y,ground+3},m{x+4,bank(x+4)+d*83,ground+3};
  tube(p,m,.77,{116,85,54});
- if(i%4==0){tube(p,p+up*8,.15,ink);dot3(p+up*8,1.62,gold*3);}
+ if(i%16==0){tube(p,p+up*8,.15,ink);dot3(p+up*8,1.62,gold*3);}
  for(int l:{-1,1}){
  double u=x+l*13*T;V v{u,bank(u)+d*95+l*3,ground+3};
  if(hash2(i,d+l)>.36)dot3(v,1.18,l==1?V{255,300,369}:V{634,44,12});}
@@ -235,18 +235,19 @@ void city(){
 }
 State lead;
 void track(){
- for(int i=-24;i<520;i++){
- double y=i*.5;
+ for(int i=-96;i<2080;i++){
+ double y=i*.125;
  auto P=[&](double u,double t){double b=max(0.,abs(u)-2.15);
  return V{X(t)+u,t,Z(t)+min(.68,b*b*.57)+(.014+.055*b)*(sin(2*t+u*5)+.46*cos(4*t-u*3))};};
- for(int j=-15;j<15;j++){
- double u=j*.25;V p=P(u,y),a=P(u+.25,y),b=P(u,y+.5),c=P(u+.25,y+.5);
- double k=.92+.044*sin(u*4+y)+.026*rr()-.14*exp(-pow(abs(u)-2.3,2)*2);
- V light{155,80,22};
+ for(int j=-30;j<30;j++){
+ double u=j*.125;V p=P(u,y),a=P(u+.125,y),b=P(u,y+.125),c=P(u+.125,y+.125);
+ double k=.92+.044*sin(u*4+y)+.009*rr()-.14*exp(-pow(abs(u)-2.3,2)*2);
+ V light{126,75,27};
  double shadow=exp(-pow(u/.69,2)-pow((y-lead.y+.12)/1.21,2))*exp(-.51*max(0.,lead.z-Z(lead.y)));
  k*=1-.56*shadow;k*=.89+.10*noise(y*.63,u*2.7)+.09*noise(y*4,u*6);
- q(p,a,c,b,snow*k+light*(exp(-.51*pow(abs(u)-3,2))*(.5+.5*cos(y*pi/3))));
+ q(p,a,c,b,snow*k+light*(exp(-.51*pow(abs(u)-3,2))*(.36+.24*cos(y*pi/3))));
  }
+ if(i%4)continue;
  for(int d:{-1,1}){
  for(double t:{-.32,.32}){
  V p=P(t,y)+up*.021,b=P(t,y+.5)+up*.021;
@@ -256,7 +257,7 @@ void track(){
  double l=rr()*.15;V g=o+V{d*(rr()*.21-.06),rr()*.5,l*.25};
  ball(g,.28+l,.46+l,.08+l,snow*(.68+.36*rr()));}
  tube(o+up*.26,next+up*.26,.023,warm);
- if(i%4==0){
+ if(i%16==0){
  tube(o-up*.36,o+up*.34,.032,ink);
  dot3(o+up*.30,.085,gold*3);}
  q(o,next,next-up*1.4,o-up*1.4,ink);
@@ -294,12 +295,12 @@ void sled(State s,bool me){
  for(int i=0;i<110;i++){
  double g=rr()*pi*2,k=sqrt(rr());
  dot3(boot+V{0,0,0}+c*(.251-.046*k*k)+a*(.113*k*cos(g))+b*(.129*k*sin(g)-.034),.006+rr()*.011,snow*.27);}
- if(me&&T<=8.1)continue;
+ if(me&&T<=8.1&&(T<4.8||T>=7.0))continue;
  V shoulder=P(.258*d,.051,.99),hand=P(.326*d,.211,.506);
  for(int j=0;j<6;j++)orb(shoulder+(hand-shoulder)*(j*.156),a*.105,b*.119,c*.125,(me?V{21,49,61}:V{181,19,8})*(.85+.09*(j%2)),18);
  E(.32*d,.214,.493,.094,.126,.118,ink);
  }
- if(!me||T>8.1){
+ if(!me||T>8.1||(T>=4.8&&T<7.0)){
  for(int i=0;i<6;i++)E(.04*sin(s.y*.1),-.061+i*.026,.57+i*.09,.313-.006*i,.22,.11,(me?V{21,49,61}:V{179,22,10})*(.89+.06*(i%2)));
  E(0,-.077,1.055,.258,.2,.125,{197,18,8});
  E(0,.098,1.232,.155,.16,.194,{16,39,80});
