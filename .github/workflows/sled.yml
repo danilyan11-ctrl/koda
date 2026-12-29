@@ -1,4 +1,4 @@
-name: Snow run • Moscow
+name: Moscow City • Night flight
 on:
   push:
     branches: [cgi/moscow-sled-5s]
@@ -22,11 +22,11 @@ jobs:
           export OPENBLAS_NUM_THREADS=1
           seq 0 299 | xargs -P 4 -n1 ./render
           /usr/bin/python3 sled/finish.py
-          ffmpeg -y -loglevel error -framerate 30 -i frames/%03d.jpg -i sound.wav -c:v libx264 -threads 4 -preset fast -crf 15 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k sled/SnowRun.mp4
-          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames sled/SnowRun.mp4
-          for i in 001 043 075 134 165 195 224 254 290; do ffmpeg -loglevel error -i frames/$i.jpg -vf scale=360:640 -q:v 3 -f mjpeg - | base64 -w0; echo; done
+          ffmpeg -y -loglevel error -framerate 30 -i frames/%03d.jpg -i sound.wav -c:v libx264 -threads 4 -preset fast -crf 15 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k sled/CityFlight.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames sled/CityFlight.mp4
+          for i in 001 045 070 113 158 182 211 239 268 295; do ffmpeg -loglevel error -i frames/$i.jpg -vf scale=360:640 -q:v 3 -f mjpeg - | base64 -w0; echo; done
       - run: |
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com
-          git add -f sled/SnowRun.mp4
-          git commit -m 'Render Moscow Snow Run' && git push origin HEAD:cgi/moscow-sled-5s
+          git add -f sled/CityFlight.mp4
+          git commit -m 'Render Moscow City night flight' && git push origin HEAD:cgi/moscow-sled-5s
