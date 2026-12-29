@@ -3,7 +3,7 @@ const {chromium,webkit}=require('playwright')
 const html=fs.readFileSync('session.html','utf8')
 const url='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/session.html'
 const checks=`
-Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,allowed,spots,doors,tick,toggle,piano,consoleGame,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
+Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,allowed,spots,doors,tick,toggle,piano,consoleGame,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {film,x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
 `
 const server=http.createServer((req,res)=>{
  if(req.url==='/rooms.png'){res.setHeader('content-type','image/png');return fs.createReadStream('rooms.png').pipe(res)}
@@ -39,6 +39,8 @@ async function main(){
  await p.waitForFunction(()=>game.info.ready==='1')
  const chrome=engine==='chromium',tap=s=>p.locator(s).first().tap()
  if(chrome)await snap(p,'title')
+ await tap('#options');await inspect(p,'preferences');await tap('#close')
+ if(chrome){await p.setViewportSize({width:852,height:393});await sleep(420);await snap(p,'titlewide');await p.setViewportSize(mobile.viewport);await sleep(400)}
  await tap('#fastGame');await tap('button:text-is("Один телефон")');await tap('button:text-is("Бросить кости")')
  await tap('.pt.from');await tap('.pt.to');assert((await info()).rev===2)
  await inspect(p,'game vertical');if(chrome)await snap(p,'table')
@@ -48,7 +50,18 @@ async function main(){
  await tap('#close')
  await p.evaluate(()=>game.visit(2));await sleep(670)
  if(chrome)await snap(p,'room')
- await tap('#menu');await tap('#list button:text-is("Микрофон")')
+ let origin=await info()
+ await tap('#focus');await p.waitForFunction(()=>game.info.film===0)
+ for(let i=1;i<=13;i++){
+ await tap('#nextView');await sleep(150)
+ let scene=await info();assert.equal(scene.film,i%13);assert.equal(scene.gl,0)
+ if(chrome&&[1,2,3,4,5,6,7,8,9,10,11,12].includes(i))await snap(p,'view'+i)
+ }
+ await p.touchscreen.tap(420,151);assert(await p.locator('#showcase.clean').count())
+ await p.touchscreen.tap(420,151);await tap('#exitView')
+ let restored=await info();assert.equal(restored.film,-1);assert.equal(origin.x,restored.x);assert.equal(origin.z,restored.z)
+ console.log('13 VIEWS OK',engine)
+ await tap('#menu');await sleep(300);if(chrome)await snap(p,'actions');await tap('#list button:text-is("Микрофон")')
  await inspect(p,'rec landscape')
  await p.setViewportSize(mobile.viewport);await sleep(380)
  if(chrome)await snap(p,'record')
