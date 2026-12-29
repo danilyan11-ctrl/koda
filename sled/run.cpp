@@ -171,11 +171,12 @@ void pine(V p,double h){
  V m=p+up*z,v=V{cos(a),sin(a),0}*(r*(.78+.22*rr())),u=V{cos(b),sin(b),0}*(r*.87);
  V l=m+v-up*(rr()*.14),j=m+u;
  q(l,j,m+up*(h*.25),m+up*(h*.25),V{12,48,48}*(.5+rr()));
- q(l+up*.056,j+up*.075,m+up*(h*.265),m+up*(h*.265),snow*(.54+.44*rr()));
+ q(l+up*.056,j+up*.075,m+up*(h*.265),m+up*(h*.265),snow*(.44+.44*rr()));
  if(k%4==0)dot3(l+v*.09,.048,rr()<.8?gold*2:V{800,30,9});
  if(k%11==0)ball(l,.091,.091,.11,red);
  }}
 }
+State lead;
 void track(){
  for(int i=-24;i<368;i++){
  double y=i*.5;
@@ -185,14 +186,16 @@ void track(){
  double u=j*.25;V p=P(u,y),a=P(u+.25,y),b=P(u,y+.5),c=P(u+.25,y+.5);
  double k=.92+.044*sin(u*4+y)+.026*rr()-.14*exp(-pow(abs(u)-2.3,2)*2);
  V light{87,37,8};
+ double shadow=exp(-pow(u/.69,2)-pow((y-lead.y+.12)/1.21,2))*exp(-.51*max(0.,lead.z-Z(lead.y)));
+ k*=1-.48*shadow;
  q(p,a,c,b,snow*k+light*(exp(-.51*pow(abs(u)-3,2))*(.5+.5*cos(y*pi/3))));
  }
  for(int d:{-1,1}){
  for(double t:{-.32,.32}){
  V p=P(t,y)+up*.021,b=P(t,y+.5)+up*.021;
  q(p,b,b+ex*.036,p+ex*.036,snow*.69);}
- V o=P(3.35*d,y);
- ball(o,.6+rr()*.6,.68,.59+rr()*.55,snow*(.84+.16*rr()));
+ V o=P(3.68*d,y)-up*.32;
+ ball(o,.86+rr()*.65,1.21,.56+rr()*.71,snow*(.84+.16*rr()));
  if(i%12==0)pine(P(d*4.4,y)-up*.8,3+rr()*4);
  if(i%24==6){
  V m=P(d*3.1,y);
@@ -217,6 +220,12 @@ void sled(State s,bool me){
  double x=d*(me?.229:.202),l=me?1.06:.86;
  V boot=P(x,l,.41);
  orb(P(x,.36,.48),a*.16,b*.52,c*.176,{25,38,53},28);
+ if(me){
+ orb(P(x,.025,.51),a*.179,b*.62,c*.187,{25,37,48},32);
+ for(int j=0;j<8;j++){
+ double u=.27+.046*j;
+ orb(P(x,u,.49-.009*j),a*(.159-.002*j),b*.107,c*(.179-.003*j),V{26,38,52}*(.96+.12*cos(j*4.3)),28);}
+ }
  for(int i=0;i<9;i++)E(x,.58+i*.032,.46-.009*i,.147-.002*i,.056,.153-.003*i,ink*(1.9+.38*sin(i*3.)));
  orb(boot,a*.126,b*.17,c*.206,ink*1.6,26);
  orb(boot+b*.088,a*.135,b*.085,c*.23,ink*.57,26);
@@ -227,7 +236,7 @@ void sled(State s,bool me){
  tube(P(x+.069,l-.139,z),P(x-.069,l-.143,z+.031),.008,{99,87,76});}
  for(int i=0;i<110;i++){
  double g=rr()*pi*2,k=sqrt(rr());
- dot3(boot+V{0,0,0}+c*(.251-.046*k*k)+a*(.113*k*cos(g))+b*(.129*k*sin(g)-.034),.006+rr()*.011,snow*.76);}
+ dot3(boot+V{0,0,0}+c*(.251-.046*k*k)+a*(.113*k*cos(g))+b*(.129*k*sin(g)-.034),.006+rr()*.011,snow*.27);}
  if(me)continue;
  V shoulder=P(.258*d,.051,.99),hand=P(.326*d,.211,.506);
  for(int j=0;j<6;j++)orb(shoulder+(hand-shoulder)*(j*.156),a*.105,b*.119,c*.125,V{223,29,14}*(.85+.09*(j%2)),18);
@@ -257,19 +266,39 @@ int main(int argc,char**argv){
  }else if(shot==2){
  double k=(T-4.8)/2.2;
  cam=p+V{4.45-2.7*k,-1.2-3.1*k,.74+1.4*cos(k*pi)};
- target=p+up*.8;f=1230;roll=-.07+.14*k;
+ target=p+up*.8;f=1430;roll=-.07+.14*k;
  }else{
  double bump=T<7?0:exp(-max(0.,T-7.45)*9)*sin(max(0.,T-7.45)*33)*.135;
  cam=place(m)+up*(1.13+.012*sin(t*34)-bump)-V{dx(m.y),1,0}.unit()*.22;
- target=p+up*(.4+.22*sin(t*2)+max(0.,T-7.8)*.97);
- f=860;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
+ target=p+up*(.68+.22*sin(t*2)+max(0.,T-7.8)*.97);
+ f=890;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
  }
  F=(target-cam).unit();R=F.cross(up).unit();U=R.cross(F);
  R=R*cos(roll)+U*sin(roll);U=R.cross(F);
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
  double v=clamp(.65-(F.z+(H*.5-y)/f),0.,1.);
  buf[y][x]=V{9,19,43}+V{78,93,109}*v;}
+ lead=s;
  kremlin();flats();track();
+ rng.seed(444);
+ box({0,140,-1},180,150,1,snow*.62);
+ for(int j=0;j<115;j++){
+ double x=rr()*280-140,y=217+rr()*110,h=14+rr()*40;
+ box({x,y,h/2},6,7,h/2,ink*(1+rr()));
+ for(double z=3;z<h;z+=3)for(int k=-2;k<=2;k++)if(rr()<.45)box({x+k*2.15,y-7.1,z},.59,.1,.79,gold*rr());
+ }
+ for(int j=0;j<84;j++){
+ double x=(j%2?1:-1)*(8+rr()*19),y=100+rr()*86;
+ pine({x,y,0},4+rr()*7);
+ }
+ for(int j=0;j<17;j++){
+ double y=110+j*4.5;
+ for(double d:{-1.,1.}){
+ V w{d*10,y,0};tube(w,w+up*5,.08,ink);
+ box(w+up*5,.24,.24,.41,gold);
+ box(w+up*5.45,.31,.31,.09,ink);
+ }}
+ 
  if(shot!=0){sled(s,false);sled(m,true);}
  rng.seed(29);
  for(int i=0;i<13000;i++){
@@ -281,8 +310,8 @@ int main(int argc,char**argv){
  if(shot==0)dt=T+.32-j*.42;
  if(dt<0||dt>1.55)continue;
  rng.seed(99+j);
- V o{double((j%2?1:-1)*(9+j*2)),176.,double(25+8*(j%3))};
- if(!shot)o.z+=30;
+ V o{double((j%2?1:-1)*(9+j*2)),206.,double(38+8*(j%3))};
+ if(!shot)o.z+=22;
  for(int k=0;k<144;k++){
  V dir=V{rr()-.5,rr()-.5,rr()-.5}.unit()*(9+rr()*10);
  for(int l=0;l<10;l++){double d=dt*(1-.017*l);
@@ -291,7 +320,7 @@ int main(int argc,char**argv){
  if(shot)for(int j=0;j<1700;j++){
  double l=fmod(rr()+t*2,1.),d=rr()>.5?1:-1;
  V pt=p+V{d*(.27+l*rr()*.8),-.42-l*2.7,l*(1-l)*rr()*2};
- if(!s.air)dot3(pt,.004+rr()*.018,snow*(1-l)*.69);
+ if(!s.air)dot3(pt,.004+rr()*.018,snow*(1-l)*.27);
  }
  string cmd="/usr/bin/python3 sled/finish.py "+to_string(frame);
  FILE *out=popen(cmd.c_str(),"w");if(!out)return 2;
