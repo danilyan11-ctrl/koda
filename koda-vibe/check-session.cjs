@@ -55,10 +55,10 @@ async function main(){
  for(let i=1;i<=13;i++){
  await tap('#nextView');await sleep(150)
  let scene=await info();assert.equal(scene.film,i%13);assert.equal(scene.gl,0)
- if(chrome&&[1,2,3,4,5,6,7,8,9,10,11,12].includes(i))await snap(p,'view'+i)
+ if(chrome&&[1,2,3,8,10,11].includes(i))await snap(p,'view'+i)
  }
- await p.touchscreen.tap(420,151);assert(await p.locator('#showcase.clean').count())
- await p.touchscreen.tap(420,151);await tap('#exitView')
+ await p.touchscreen.tap(420,151);assert(await p.locator('#showcase.clean').count());assert(!await p.locator('#fx').isVisible());assert(!await p.locator('#exitView').isVisible())
+ await p.touchscreen.tap(420,151);await tap('#exitView');assert(await p.locator('#fx').isVisible())
  let restored=await info();assert.equal(restored.film,-1);assert.equal(origin.x,restored.x);assert.equal(origin.z,restored.z)
  console.log('13 VIEWS OK',engine)
  await tap('#menu');await sleep(300);if(chrome)await snap(p,'actions');await tap('#list button:text-is("Микрофон")')
@@ -130,7 +130,7 @@ async function main(){
  v.on('pageerror',e=>console.log('HOST ERROR',e.message.slice(0,250)))
  v.on('response',r=>{if(r.status()>=400)console.log('HOST',r.status(),r.url().slice(0,165))})
  await v.goto(url,{waitUntil:'domcontentloaded',timeout:17000})
- await v.waitForSelector('#fastRec',{timeout:19000});await v.locator('#fastRec').tap({timeout:5000})
+ await v.waitForSelector('#fastRec',{timeout:19000});if(chrome){await sleep(550);await snap(v,'publichero')}await v.locator('#fastRec').tap({timeout:5000})
  await v.waitForSelector('.record',{timeout:6000});console.log('PUBLIC URL OK',engine,url);await v.locator('#close').tap();await v.locator('#pair').tap();assert(await v.locator('.pin').count())
  }catch(e){console.log('PREVIEW DIAGNOSTIC',e.message.slice(0,250),await v.title());throw e}
  }
