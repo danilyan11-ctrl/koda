@@ -12,7 +12,7 @@ struct V{
  V unit()const{return *this*(1/sqrt(dot(*this)+1e-14));}
 };
 V up{0,0,1},ex{1,0,0},ey{0,1,0},cam,F,U,R;
-V snow{175,199,225},ink{12,18,30},gold{520,285,90},warm{285,148,55},fog{64,96,132},red{167,32,28};
+V snow{126,154,185},ink{12,18,30},gold{520,285,90},warm{285,148,55},fog{55,70,94},red{167,32,28};
 double f=920,T;
 mt19937 rng(154);
 double rr(){return rng()/4294967296.;}
@@ -27,7 +27,7 @@ void tri(V a,V b,V c,V col){
  V u=b-a,v=c-a;
  double det=u.x*v.y-u.y*v.x;
  if(abs(det)<1e-6)return;
- double dz=(a.z+b.z+c.z)/3,k=exp(-.0065/dz);
+ double dz=(a.z+b.z+c.z)/3,k=exp(-.00040/dz);
  col=col*k+fog*(1-k);
  for(int j=y0;j<=y1;j++){
  double l=1e9,r=-1e9;
@@ -95,97 +95,146 @@ State sim(double time){
  }
  double p=atan2(h,sqrt(max(1.,v*v-h*h)));return {y,z,v,h,p,air};
 }
-void kremlin(){
- V brick{164,65,41},cream{245,198,134},tile{29,99,85};
- V base{-6,197,0};
- auto B=[&](double x,double y,double z,double a,double b,double h,V c){box(base+V{x,y,z},a,b,h,c);};
- B(0,0,17,10,10,17,brick);
- for(int j=0;j<90;j++){
- double x=(j-45)*2.6;
- B(x,2,6,1.31,2,6,brick*.86);B(x,2,13,1,1.4,1.3,brick);
- B(x,2,14.4,1.04,1.48,.13,snow);
+const double ground=-227;
+double bank(double x){return 274+93*sin(.0026*x-.4);}
+double hash2(int a,int b){unsigned k=(unsigned)a*747796405u+(unsigned)b*2891336453u;k=(k^(k>>16))*2246822519u;k=(k^(k>>13))*3266489917u;return (k^(k>>16))/4294967296.;}
+void panorama(){
+ for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+ V dir=F+R*((i-540)/f)+U*((960-j)/f);
+ double e=-dir.z;
+ V c={11,19,39};
+ if(e<.02)c=c+V{84,79,80}*exp(-abs(e)*6);
+ if(e>.001){
+ double d=(cam.z-ground)/e;V p=cam+dir*d;
+ double x=p.x,y=p.y,dy=abs(y-bank(x)),h=hash2(floor(x/12),floor(y/16)),n=hash2(floor(x),floor(y));
+ double u=abs(remainder(x*.95+y*.31,116)),v=abs(remainder(y*.95-x*.31,171));
+ c=V{18,22,32}*(.5+h)+V{32,20,11}*n;
+ if(dy<76){
+ double ref=0;
+ for(double a:{-126.,-61.,0.,48.,104.}){
+ double p0=(x-a)-(cam.x-a)*(y-505)/(cam.y-505);
+ ref+=exp(-abs(p0+12*n-6)/11);}
+ c=V{10,22,36}+V{208,137,69}*(ref*(.05+pow(n,6)*1.48))+V{19,26,38}*n;
+ }else{
+ double road=min(min(u,v),abs(dy-91));
+ if(road<8)c=V{103,63,38}*(.31+.64*n);
+ if(abs(road-6)<1.36)c=gold*(.2+1.26*n);
+ if(road<3&&n>.69)c=(h>.44?gold:V{590,66,21})*n;
+ if(n>.978)c=gold*h;
  }
- B(0,-10,5,3.8,.1,5,ink);
- for(int j=-4;j<=4;j++){
- B(j*2.15,-10,23,.18,.21,9,cream*.7);
- for(int k=0;k<3;k++)B(j*2.15+1,-10,17+k*5,.39,.2,1.3,ink);
- B(j*2.2,-10,33,.74,.5,1.5,cream);
+ double m=exp(-d*.00039);c=c*m+V{90,87,97}*(1-m);
  }
- for(double z:{13.,30.,32.,35.,47.,49.}){double a=z<36?10.6:8.;B(0,0,z,a,a,.38,cream);B(0,0,z+.46,a+.1,a+.1,.12,snow);}
- B(0,0,41,7.7,7.7,6,brick*1.25);
- for(int j:{-1,1})for(int k:{-1,1}){
- V p=base+V{j*8.9,k*8.9,34};
- box(p+up*2,1,1,3,cream);for(int i=0;i<15;i++)box(p+up*(5+i*.32),1.33-i*.086,1.33-i*.086,.18,tile);
- dot3(p+up*10,.26,gold);
+ buf[j][i]=c;
  }
- for(int j=-3;j<=3;j++)B(j*1.8,-6.3,52,.51,.28,2.4,ink);
- B(0,0,52,6,6,3,cream);
- for(int i=0;i<60;i++){
- double a=6.9*(1-i/61.);B(0,0,55+i*.32,a,a,.18,i%5==0?tile*1.6:tile);}
- for(int j:{-1,1})for(int k:{-1,1})tube(base+V{7.*j,7.*k,55},base+up*74,.115,cream);
- V o=base+V{0,-7.95,41};
- for(int j=0;j<120;j++){
- double a=j*pi/60;V n=up*cos(a)+ex*sin(a),m=up*cos(a+pi/60)+ex*sin(a+pi/60);
- q(o,o+n*5.45,o+m*5.45,o,ink*.4);
- tube(o+n*5.48,o+m*5.48,.13,gold);
- if(j%2==0)tube(o+n*(j%10?4.94:4.15)-ey*.1,o+n*5.16-ey*.1,j%10?.038:.14,gold);
- }
- tube(o-ey*.24,o-ey*.24+V{-1.36,0,4.36},.135,gold);
- tube(o-ey*.24,o-ey*.24+V{-.17,0,3.1},.2,gold);
- tube(base+up*73,base+up*77,.12,gold);
- o=base+up*77;
- for(int i=0;i<5;i++){
- auto P=[&](int j){double a=j*pi/5;return o+(up*cos(a)+ex*sin(a))*(j%2?1.27:3.34);};
- q(o,P(i*2-1),P(i*2),P(i*2+1),{710,32,12});}
 }
-void flats(){
- for(int side:{-1,1})for(int j=-1;j<11;j++){
- double y=17*j, x=side*(j<7?12+rr()*6:24+rr()*7),h=46+rr()*52;
- V o{x,y,0},a=ex*side;
- V wall=V{62,68,82}*(.62+rr()*.85);
- block(o+a*6+up*(h/2),ex*6,ey*8,up*(h/2),wall);
- box(o+a*6+up*h,6.1,8.2,.23,snow);
- for(int i=0;i<h/3.2-1;i++){
- V w=o+up*(2+i*3.2);
- block(w+a*5.9-up*1.48,ex*6.05,ey*8.06,up*.052,wall*1.7);
- for(int k=0;k<10;k++){
- V dir=k<6?ey:a,N=k<6?a:ey;
- V p=w+(k<6?ey*(k*2.62-6.55):a*(1.55+(k-6)*2.85)-ey*8);
- V glow=rr()<.47?(rr()<.14?V{134,189,233}:V{389,220+rr()*80,102})*(.3+rr()*.84):ink;
- auto pane=[&](double u,double v,double z,double l,double d,double r,V col){block(p+dir*u-N*v+up*z,dir*l,N*d,up*r,col);};
- pane(0,.05,0,.99,.08,1.15,ink);
- for(int l=-1;l<=1;l++)pane(l*.59,.15,0,.267,.05,.97,glow*(.55+rr()*.65));
- pane(0,.23,.54,.93,.04,.035,wall);
- pane(0,.24,-1.06,1.03,.22,.059,snow*.8);
- if(k%3==0){
- pane(0,.57,-.97,1.22,.65,.46,wall*1.36);
- pane(0,.57,-.45,1.27,.7,.07,snow);
- for(int sign:{-1,1})pane(sign*1.14,1.16,.41,.035,.04,.87,ink);}
- }}}
+void skyline(){
+ rng.seed(733);
+ for(int i=-24;i<=24;i++)for(int j=-7;j<=21;j++){
+ double x=i*102+rr()*49,y=j*94+rr()*56;
+ if(abs(y-bank(x))<121||(abs(x)<218&&y>335&&y<715))continue;
+ double h=19+pow(rr(),3)*98;
+ V p{x,y,ground},a=project(p+up*h);
+ if(a.z<0||abs(a.x)*f>600*a.z+72*f||abs(a.y)*f>1100*a.z+170*f)continue;
+ double l=19+hash2(i,j)*18;
+ box(p+up*(h*.5),l,16,h*.5,V{24,31,42}*(.5+hash2(j,i)));
+ box(p+up*h,l+1,17,1.3,{69,82,96});
+ box(p+up*(h+2),l*.54,9,2,ink);
+ for(int k=0;k<h/4;k++)for(int u=-5;u<=5;u++){
+ double value=hash2(i*500+k*13+u,j);
+ if(value<.54)continue;
+ V t=p+up*(2+k*3.89)+ex*(l*u*.17)-ey*16.1;
+ V light=(value<.62?V{151,210,239}:V{391,225,108})*(.35+hash2(k+u,i+j)*.87);
+ q(t-ex*1.35,t+ex*1.35,t+ex*1.35+up*2,t-ex*1.35+up*2,light);
+ dot3(p+up*(2+k*3.89)+ey*(u*2.7)+ex*(cam.x>x?l+.2:-l-.2),1.6,light);
+ }
+ }
+ for(int d:{-1,1})for(int i=-460;i<460;i++){
+ double x=i*4,y=bank(x)+d*83;
+ V p{x,y,ground+3},m{x+4,bank(x+4)+d*83,ground+3};
+ tube(p,m,.77,{116,85,54});
+ if(i%4==0){tube(p,p+up*8,.15,ink);dot3(p+up*8,1.62,gold*3);}
+ for(int l:{-1,1}){
+ double u=x+l*13*T;V v{u,bank(u)+d*95+l*3,ground+3};
+ if(hash2(i,d+l)>.36)dot3(v,1.18,l==1?V{255,300,369}:V{634,44,12});}
+ }
+ for(int i:{-1,1}){
+ V p{double(i*183),bank(i*183),ground+14};
+ box(p,9,119,1.5,ink);
+ for(int l=-29;l<=29;l++){
+ V w=p+ey*(l*4);
+ dot3(w+up*2+ex*(l%2?7:-7),1.1,gold*2);
+ if(l%9==0)box(w-up*8,4,2,8,{57,55,58});
+ for(int j:{-1,1})tube(w+ex*(j*8)+up*4,w+ey*4+ex*(j*8)+up*4,.31,warm);}
+ }
 }
-void pine(V p,double h){
- for(int i=0;i<13;i++){
- double z=h*(.12+i*.061),r=h*.31*(1-i*.069);
- for(int k=0;k<22;k++){
- double a=k*pi/11+1.3*i,b=a+.24;
- V m=p+up*z,v=V{cos(a),sin(a),0}*(r*(.78+.22*rr())),u=V{cos(b),sin(b),0}*(r*.87);
- V l=m+v-up*(rr()*.14),j=m+u;
- q(l,j,m+up*(h*.25),m+up*(h*.25),V{12,48,48}*(.5+rr()));
- q(l+up*.056,j+up*.075,m+up*(h*.265),m+up*(h*.265),snow*(.44+.44*rr()));
- if(k%4==0)dot3(l+v*.09,.048,rr()<.8?gold*2:V{800,30,9});
- if(k%11==0)ball(l,.091,.091,.11,red);
+void skyscraper(double x,double y,double h,double width,int style,double angle){
+ V base{x,y,ground};
+ int n=style==1?96:72,floors=round(h/3.95);
+ auto point=[&](int i,double k){
+ double t=2*pi*i/n, u=cos(t),v=sin(t),r=width;
+ double a=angle;
+ if(style==1){r*=1-.14*k-.24*pow(k,9);v*=.73;}
+ else{
+ r/=max(abs(u),abs(v));
+ if(style==2){a+=k*2.48;r*=.9+.11*cos(k*pi*2);}
+ if(style==3&&u<0)u*=k>.93?.38:k>.79?.68:1.;
+ if(style==4){a+=.38*floor(k*4);r*=1.02-.09*floor(k*4);}
+ }
+ return base+V{r*(u*cos(a)-v*sin(a)),r*(u*sin(a)+v*cos(a)),k*h};
+ };
+ for(int k=0;k<floors;k++){
+ double s=k*1./floors,b=(k+1.)/floors;
+ double glow=hash2(k,x);
+ for(int i=0;i<n;i++){
+ V p=point(i,s),r=point(i+1,s),l=point(i,b),t=point(i+1,b);
+ V N=(r-p).cross(l-p).unit();
+ if(k==floors-1)q(l,t,base+up*h,base+up*h,{43,55,67});
+ if(N.dot(cam-p)<0)continue;
+ V D=(cam-p).unit(),ref=N*(2*N.dot(D))-D;
+ double strip=.5+.5*sin(16*atan2(ref.x,ref.y)+.11*hash2(i,k));
+ double g=hash2(k*7+i/4,x),a=hash2(i,k+int(y)),z=hash2(i,x);
+ V glass=V{13,26,47}+V{34,54,77}*((.18+.82*strip)*(.41+.59*z)*(.43+s));
+ if(style==3)glass=V{67,35,22}+V{123,64,16}*(.5*z+.3*s);
+ if(style==1)glass=glass+V{0,14,22}*pow(s,3);
+ V lamp=g>.76?V{161,217,255}:V{362,214+63*z,117};
+ bool lit=(glow*.52+g*.39+a*.09>.556||k<6);
+ V window=lit?glass*.42+lamp*((.28+.72*a)*(.48+g*.58)):glass;
+ V row=(style==2||style==4)?V{138,202,234}:(style==3?V{233,124,39}:V{51,84,108});
+ if(k==floors-1||k%22==0)row=row*2.15;
+ auto panel=[&](double u,double v){return (p+(r-p)*u)*(1-v)+(l+(t-l)*u)*v;};
+ q(p-N*.13,r-N*.13,t-N*.13,l-N*.13,glass*.51);
+ q(panel(.065,.13),panel(.944,.13),panel(.944,.85),panel(.065,.85),window);
+ q(panel(0,.88),panel(1,.88),t,l,row);
+ if(lit)q(panel(.06,.68)+N*.023,panel(.95,.68)+N*.023,panel(.95,.82)+N*.023,panel(.06,.82)+N*.023,lamp*(.76+1.2*a));
+ if((i+n/8)%(n/4)==0|| (style==1&&i%24==0))
+ tube(p,l,style==2?.82:.27,style==3?gold:V{200,298,367});
+ if(k==floors-1&&i%18==0)dot3(l+up*.9,1.7,{1290,25,11});
  }}
+}
+void city(){
+ panorama();skyline();
+ skyscraper(-142,587,231,32,4,.34);
+ skyscraper(-66,574,372,45,1,.6);
+ skyscraper(7,564,242,36,1,-.38);
+ skyscraper(91,589,339,33,3,.32);
+ skyscraper(162,509,292,31,4,.28);
+ skyscraper(-121,458,253,26,0,.2);
+ skyscraper(-26,430,246,29,2,.17);
+ skyscraper(61,453,201,27,0,-.2);
+ skyscraper(-317,256,274,33,4,.25);
+ skyscraper(-361,122,326,38,1,.56);
+ skyscraper(259,199,264,37,0,.49);
 }
 State lead;
 void track(){
- for(int i=-24;i<368;i++){
+ for(int i=-24;i<520;i++){
  double y=i*.5;
  auto P=[&](double u,double t){double b=max(0.,abs(u)-2.15);
- return V{X(t)+u,t,Z(t)+min(1.63,b*b*.52)+(.014+.055*b)*(sin(2*t+u*5)+.46*cos(4*t-u*3))};};
- for(int j=-24;j<24;j++){
+ return V{X(t)+u,t,Z(t)+min(.68,b*b*.57)+(.014+.055*b)*(sin(2*t+u*5)+.46*cos(4*t-u*3))};};
+ for(int j=-15;j<15;j++){
  double u=j*.25;V p=P(u,y),a=P(u+.25,y),b=P(u,y+.5),c=P(u+.25,y+.5);
  double k=.92+.044*sin(u*4+y)+.026*rr()-.14*exp(-pow(abs(u)-2.3,2)*2);
- V light{87,37,8};
+ V light{155,80,22};
  double shadow=exp(-pow(u/.69,2)-pow((y-lead.y+.12)/1.21,2))*exp(-.51*max(0.,lead.z-Z(lead.y)));
  k*=1-.48*shadow;
  q(p,a,c,b,snow*k+light*(exp(-.51*pow(abs(u)-3,2))*(.5+.5*cos(y*pi/3))));
@@ -194,15 +243,15 @@ void track(){
  for(double t:{-.32,.32}){
  V p=P(t,y)+up*.021,b=P(t,y+.5)+up*.021;
  q(p,b,b+ex*.036,p+ex*.036,snow*.69);}
- V o=P(3.68*d,y)-up*.32;
- ball(o,.86+rr()*.65,1.21,.56+rr()*.71,snow*(.84+.16*rr()));
- if(i%12==0)pine(P(d*4.4,y)-up*.8,3+rr()*4);
- if(i%24==6){
- V m=P(d*3.1,y);
- tube(m,m+up*3,.069,ink);
- box(m+up*3,.19,.19,.32,gold*1.8);
- box(m+up*3.35,.27,.27,.05,ink);
- box(m+up*3.45,.29,.29,.064,snow);}
+ V o=P(3.54*d,y),next=P(3.54*d,y+.5);
+ for(int j=0;j<5;j++){
+ double l=rr()*.28;V g=o+V{d*(rr()*.21-.06),rr()*.5,l*.25};
+ ball(g,.145+l,.26+l,.12+l,snow*(.68+.36*rr()));}
+ tube(o+up*.26,next+up*.26,.023,warm);
+ if(i%4==0){
+ tube(o-up*.36,o+up*.34,.032,ink);
+ dot3(o+up*.30,.085,gold*3);}
+ q(o,next,next-up*1.4,o-up*1.4,ink);
  }}
 }
 V place(State s){return {X(s.y),s.y,s.z+.065};}
@@ -239,11 +288,11 @@ void sled(State s,bool me){
  dot3(boot+V{0,0,0}+c*(.251-.046*k*k)+a*(.113*k*cos(g))+b*(.129*k*sin(g)-.034),.006+rr()*.011,snow*.27);}
  if(me)continue;
  V shoulder=P(.258*d,.051,.99),hand=P(.326*d,.211,.506);
- for(int j=0;j<6;j++)orb(shoulder+(hand-shoulder)*(j*.156),a*.105,b*.119,c*.125,V{223,29,14}*(.85+.09*(j%2)),18);
+ for(int j=0;j<6;j++)orb(shoulder+(hand-shoulder)*(j*.156),a*.105,b*.119,c*.125,V{181,19,8}*(.85+.09*(j%2)),18);
  E(.32*d,.214,.493,.094,.126,.118,ink);
  }
  if(!me){
- for(int i=0;i<6;i++)E(.04*sin(s.y*.1),-.061+i*.026,.57+i*.09,.313-.006*i,.22,.11,V{227,28,12}*(.89+.06*(i%2)));
+ for(int i=0;i<6;i++)E(.04*sin(s.y*.1),-.061+i*.026,.57+i*.09,.313-.006*i,.22,.11,V{179,22,10}*(.89+.06*(i%2)));
  E(0,-.077,1.055,.258,.2,.125,{197,18,8});
  E(0,.098,1.232,.155,.16,.194,{16,39,80});
  E(0,.09,1.195,.172,.173,.06,{22,56,110});
@@ -260,64 +309,43 @@ int main(int argc,char**argv){
  V p=place(s),target;double roll=0;
  int shot=T<1.8?0:T<4.8?1:T<7?2:3;
  if(shot==0){
- cam={15-12*T,93+24*T,54-16*T};
- target={-6,195,38-6*T};
- f=1250;roll=.08-.045*T;
+ cam={-142+T*73,-91+67*T,235-T*70};
+ target={-5,512,-87+22*T};
+ f=1580;roll=-.089+.056*T;
  }else if(shot==2){
  double k=(T-4.8)/2.2;
- cam=p+V{4.45-2.7*k,-1.2-3.1*k,.74+1.4*cos(k*pi)};
- target=p+up*.8;f=1430;roll=-.07+.14*k;
+ cam=p+V{7.5*cos(1.40*k),-3.4-5.8*sin(1.4*k),3.7-3.4*k};
+ target=p+up*1.52;f=1460;roll=-.095+.14*k;
  }else{
  double bump=T<7?0:exp(-max(0.,T-7.45)*9)*sin(max(0.,T-7.45)*33)*.135;
  cam=place(m)+up*(1.13+.012*sin(t*34)-bump)-V{dx(m.y),1,0}.unit()*.22;
- target=p+up*(.68+.22*sin(t*2)+max(0.,T-7.8)*.97);
- f=890;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
+ target=p+up*(1.18+.16*sin(t*2)+max(0.,T-7.8)*.49);
+ f=1030;roll=.072*sin(.074*m.y)+.009*sin(t*15)+bump*.22;
  }
  F=(target-cam).unit();R=F.cross(up).unit();U=R.cross(F);
  R=R*cos(roll)+U*sin(roll);U=R.cross(F);
- for(int y=0;y<H;y++)for(int x=0;x<W;x++){
- double v=clamp(.65-(F.z+(H*.5-y)/f),0.,1.);
- buf[y][x]=V{9,19,43}+V{78,93,109}*v;}
- lead=s;
- kremlin();flats();track();
- rng.seed(444);
- box({0,140,-1},180,150,1,snow*.62);
- for(int j=0;j<115;j++){
- double x=rr()*280-140,y=217+rr()*110,h=14+rr()*40;
- box({x,y,h/2},6,7,h/2,ink*(1+rr()));
- for(double z=3;z<h;z+=3)for(int k=-2;k<=2;k++)if(rr()<.45)box({x+k*2.15,y-7.1,z},.59,.1,.79,gold*rr());
- }
- for(int j=0;j<84;j++){
- double x=(j%2?1:-1)*(8+rr()*19),y=100+rr()*86;
- pine({x,y,0},4+rr()*7);
- }
- for(int j=0;j<17;j++){
- double y=110+j*4.5;
- for(double d:{-1.,1.}){
- V w{d*10,y,0};tube(w,w+up*5,.08,ink);
- box(w+up*5,.24,.24,.41,gold);
- box(w+up*5.45,.31,.31,.09,ink);
- }}
- 
+ lead=s;city();
+ rng.seed(372);
+ if(shot)track();
  if(shot!=0){sled(s,false);sled(m,true);}
  rng.seed(29);
- for(int i=0;i<13000;i++){
+ for(int i=0;i<24000;i++){
  V z={rr()*42-21,fmod(rr()*200+200-T*2,200.),fmod(rr()*72+72-T*2.35,72.)};
  z.x+=.6*sin(i+T);
- dot3(z,.01+.023*rr(),snow*(.24+.55*rr()));}
+ dot3(z,.01+.023*rr(),snow*(.21+.53*rr()));}
  for(int j=0;j<6;j++){
  double dt=T-(j*.37+7.82);
- if(shot==0)dt=T+.32-j*.42;
+ if(!shot)continue;
  if(dt<0||dt>1.55)continue;
  rng.seed(99+j);
- V o{double((j%2?1:-1)*(9+j*2)),206.,double(38+8*(j%3))};
+ V o{double((j%2?1:-1)*(9+j*2)),367.,double(37+19*(j%3))};
  if(!shot)o.z+=22;
  for(int k=0;k<144;k++){
- V dir=V{rr()-.5,rr()-.5,rr()-.5}.unit()*(9+rr()*10);
+ V dir=V{rr()-.5,rr()-.5,rr()-.5}.unit()*(17+rr()*17);
  for(int l=0;l<10;l++){double d=dt*(1-.017*l);
- dot3(o+dir*(1-exp(-1.6*d))-up*(5*d*d),.14,(j%2?gold:V{555,117,65})*((1-dt/1.6)*(1-l*.089)));}}}
+ dot3(o+dir*(1-exp(-1.6*d))-up*(5*d*d),.41,(j%2?gold:V{555,117,65})*((1-dt/1.6)*(1-l*.089)));}}}
  rng.seed(453);
- if(shot)for(int j=0;j<1700;j++){
+ if(shot)for(int j=0;j<1300;j++){
  double l=fmod(rr()+t*2,1.),d=rr()>.5?1:-1;
  V pt=p+V{d*(.27+l*rr()*.8),-.42-l*2.7,l*(1-l)*rr()*2};
  if(!s.air)dot3(pt,.004+rr()*.018,snow*(1-l)*.27);
