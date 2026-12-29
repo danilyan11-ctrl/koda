@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -19,14 +19,7 @@ jobs:
         working-directory: koda-vibe
         run: |
           set -e
-          if ! test -f check-session.cjs || ! test -f session.html; then
-            curl -fsSL 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js' -o /tmp/p.js
-            openssl dgst -sha384 -binary /tmp/p.js | openssl base64 -A
-            echo
-            curl -fsSL 'https://htmlpreview.github.io/' | head -c 2600
-            exit 0
-          fi
           npm install --prefix /tmp/koda --ignore-scripts --no-audit --no-fund playwright@1.55.1
           export NODE_PATH=/tmp/koda/node_modules
           /tmp/koda/node_modules/.bin/playwright install --with-deps webkit > /tmp/kit.log 2>&1 || tail -25 /tmp/kit.log
-          node check-session.cjs
+          xvfb-run -a node check-session.cjs
