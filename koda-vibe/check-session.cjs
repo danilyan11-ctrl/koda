@@ -3,7 +3,7 @@ const {chromium,webkit}=require('playwright')
 const html=fs.readFileSync('session.html','utf8')
 const url='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/session.html'
 const checks=`
-Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,allowed,spots,doors,tick,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
+Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,allowed,spots,doors,tick,toggle,piano,consoleGame,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
 `
 const server=http.createServer((req,res)=>{
  if(req.url==='/rooms.png'){res.setHeader('content-type','image/png');return fs.createReadStream('rooms.png').pipe(res)}
@@ -52,6 +52,21 @@ async function main(){
  await inspect(p,'rec landscape')
  await p.setViewportSize(mobile.viewport);await sleep(380)
  if(chrome)await snap(p,'record')
+ assert(!(await p.locator('#list').innerText()).includes('[object'))
+ await p.evaluate(()=>{game.visit(1);game.tick(.06)})
+ let begin=await info()
+ await p.mouse.move(62,790);await p.mouse.down();await p.mouse.move(62,701);await sleep(950);await p.mouse.up()
+ let after=await info();assert(Math.hypot(begin.x-after.x,begin.z-after.z)>.02,'movement')
+ console.log('MOVE OK')
+ await p.evaluate(()=>game.piano());await tap('button[aria-label="MIDI 60"]')
+ await p.evaluate(()=>game.consoleGame());await tap('button:text-is("Удар")')
+ let inventory=await p.evaluate(()=>{
+ let res=[]
+ for(let i=0;i<4;i++){game.visit(i===3?1:i+1);let d=game.doors[i],a=d.goal;game.toggle(i);for(let n=0;n<15;n++)game.tick(.05);res.push(a!==d.f);game.toggle(i);for(let n=0;n<15;n++)game.tick(.05)}
+ game.visit(2);game.micPanel();return res
+ })
+ console.log('DOORS',inventory);assert(inventory.every(Boolean))
+ 
  await tap('#close')
  let state=await p.evaluate(async()=>{
  let k=[]
@@ -96,15 +111,15 @@ async function main(){
  await p.reload();await p.waitForFunction(()=>window.game?.info.rev===3)
  await tap('#guide');await sleep(800);let f=await info();assert(f.route>=0);await tap('#use');assert.equal((await info()).route,-1)
  assert.equal(bad.length,0);console.log('PASS',engine)
- if(chrome){
+ {
  let v=await browser.newPage(mobile)
  try{
  v.on('pageerror',e=>console.log('HOST ERROR',e.message.slice(0,250)))
  v.on('response',r=>{if(r.status()>=400)console.log('HOST',r.status(),r.url().slice(0,165))})
  await v.goto(url,{waitUntil:'domcontentloaded',timeout:17000})
  await v.waitForSelector('#fastRec',{timeout:19000});await v.locator('#fastRec').tap({timeout:5000})
- await v.waitForSelector('.record',{timeout:6000});console.log('PUBLIC URL OK',url)
- }catch(e){console.log('PREVIEW DIAGNOSTIC',e.message.slice(0,250),await v.title())}
+ await v.waitForSelector('.record',{timeout:6000});console.log('PUBLIC URL OK',engine,url);await v.locator('#close').tap();await v.locator('#pair').tap();assert(await v.locator('.pin').count())
+ }catch(e){console.log('PREVIEW DIAGNOSTIC',e.message.slice(0,250),await v.title());throw e}
  }
  }catch(e){console.error(engine,e.stack?.slice(0,850));failures.push(engine)}
  finally{if(browser)await browser.close()}
