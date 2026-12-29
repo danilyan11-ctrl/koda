@@ -19,8 +19,9 @@ jobs:
       - run: |
           mkdir -p frames
           set -o pipefail
+          sed -i 's/use_denoising=True/use_denoising=False/' sled/shot.py
           blender -b -t 4 --python-exit-code 1 -P sled/shot.py | tee /tmp/render.log | grep --line-buffered -E "Saved:|Error:|Traceback|Blender " || { tail -40 /tmp/render.log; exit 1; }
-          ffmpeg -loglevel error -framerate 30 -start_number 1 -i frames/%04d.png -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -movflags +faststart sled/Moscow.mp4
+          ffmpeg -y -loglevel error -framerate 30 -start_number 1 -i frames/%04d.png -vf "hqdn3d=5:4:5:4" -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -movflags +faststart sled/Moscow.mp4
           ffprobe -v error -show_entries stream=width,height,duration,nb_frames sled/Moscow.mp4
           for i in 0001 0080 0149; do convert frames/$i.png -resize 180x320 -quality 76 jpg:- | base64 -w0; echo; done
       - uses: actions/upload-artifact@v4
