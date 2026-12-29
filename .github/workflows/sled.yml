@@ -2,7 +2,7 @@ name: Moscow sled • 5s
 on:
   push:
     branches: [cgi/moscow-sled-5s]
-    paths: ['sled/shot.py']
+    paths-ignore: ['sled/Moscow.mp4']
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends blender ffmpeg imagemagick >/dev/null
       - run: |
           mkdir -p frames
-          blender -b -t 4 --python-exit-code 1 -P sled/shot.py > /tmp/render.log || { tail -40 /tmp/render.log; exit 1; }
+          set -o pipefail
+          blender -b -t 4 --python-exit-code 1 -P sled/shot.py | tee /tmp/render.log | grep --line-buffered -E "Saved:|Error:|Traceback|Blender " || { tail -40 /tmp/render.log; exit 1; }
           ffmpeg -loglevel error -framerate 30 -start_number 1 -i frames/%04d.png -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -movflags +faststart sled/Moscow.mp4
           ffprobe -v error -show_entries stream=width,height,duration,nb_frames sled/Moscow.mp4
           for i in 0001 0080 0149; do convert frames/$i.png -resize 180x320 -quality 76 jpg:- | base64 -w0; echo; done
