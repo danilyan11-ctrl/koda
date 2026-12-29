@@ -4,9 +4,9 @@ from mathutils import Vector
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
 s.render.engine='CYCLES'
-s.cycles.samples=3
+s.cycles.samples=6
 s.cycles.max_bounces=0
-s.cycles.use_denoising=False
+s.cycles.use_denoising=True
 s.render.resolution_x=360
 s.render.resolution_y=640
 s.render.resolution_percentage=100
@@ -80,7 +80,12 @@ def light(pos,p,c,r):
  return o
 sun=light((0,0,45),4.2,(.66,.78,1),1)
 sun.data.type='SUN'
-sun.data.energy=4.2
+sun.data.energy=2.7
+fill=light((0,0,20),1,(.58,.74,1),1)
+fill.data.type='SUN'
+fill.data.use_shadow=False
+fill.data.energy=1.65
+fill.rotation_euler=(.65,0,0)
 sun.data.angle=.13
 sun.rotation_euler=(.32,-.45,.2)
 def z(y):return -.36*y-9*(1+tanh((y-39)/10))
@@ -195,9 +200,14 @@ for frame in range(1,151):
  i=round((frame-1)*end/149)
  y=path[i]
  place(rig,y,0)
- place(friend,path[i+59]+1.3,.32*sin(t*2.7))
+ place(friend,path[i+29]+2.25,.32*sin(t*2.7))
  cam.rotation_euler=(radians(80)+.009*sin(t*14),.015*sin(t*4),.075*sin(y*.085))
  cam.location.z=1.08+.012*sin(t*21)
  s.render.filepath=os.path.abspath('frames/%04d.png'%frame)
- b.ops.render.render(write_still=True)
+ try:
+  b.ops.render.render(write_still=True)
+ except RuntimeError as err:
+  if 'denois' not in str(err).lower():raise
+  s.cycles.use_denoising=False
+  b.ops.render.render(write_still=True)
  if frame in [1,80,149]:print('Frame',frame,flush=True)
