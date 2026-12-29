@@ -1,36 +1,32 @@
-name: Moscow sled • 5s
+name: Snow run • Moscow
 on:
   push:
     branches: [cgi/moscow-sled-5s]
-    paths-ignore: ['sled/Moscow.mp4']
+    paths: ['sled/run.cpp','sled/finish.py']
 permissions:
   contents: write
 jobs:
-  preview:
+  film:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: sled
       - run: |
           sudo apt-get update -qq >/dev/null
-          sudo apt-get install -y --no-install-recommends blender ffmpeg imagemagick >/dev/null
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-opencv >/dev/null
+          g++ -O3 -ffast-math -std=c++17 sled/run.cpp -o render
       - run: |
           mkdir -p frames
-          set -o pipefail
-          sed -i 's/use_denoising=True/use_denoising=False/' sled/shot.py
-          blender -b -t 4 --python-exit-code 1 -P sled/shot.py | tee /tmp/render.log | grep --line-buffered -E "Saved:|Error:|Traceback|Blender " || { tail -40 /tmp/render.log; exit 1; }
-          ffmpeg -y -loglevel error -framerate 30 -start_number 1 -i frames/%04d.png -vf "hqdn3d=5:4:5:4" -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -movflags +faststart sled/Moscow.mp4
-          ffprobe -v error -show_entries stream=width,height,duration,nb_frames sled/Moscow.mp4
-          for i in 0001 0080 0149; do convert frames/$i.png -resize 180x320 -quality 76 jpg:- | base64 -w0; echo; done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Moscow
-          path: sled/Moscow.mp4
-          retention-days: 3
+          export OPENBLAS_NUM_THREADS=1
+          seq 0 299 | xargs -P 4 -n1 ./render
+          /usr/bin/python3 sled/finish.py
+          ffmpeg -y -loglevel error -framerate 30 -i frames/%03d.jpg -i sound.wav -c:v libx264 -threads 4 -preset fast -crf 15 -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k sled/SnowRun.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration,nb_frames sled/SnowRun.mp4
+          for i in 001 043 075 134 165 195 224 254 290; do ffmpeg -loglevel error -i frames/$i.jpg -vf scale=360:640 -q:v 3 -f mjpeg - | base64 -w0; echo; done
       - run: |
           git config user.name github-actions
           git config user.email github-actions[bot]@users.noreply.github.com
-          git add -f sled/Moscow.mp4
-          git commit -m 'Save five-second preview' && git push origin HEAD:cgi/moscow-sled-5s
+          git add -f sled/SnowRun.mp4
+          git commit -m 'Render Moscow Snow Run' && git push origin HEAD:cgi/moscow-sled-5s
