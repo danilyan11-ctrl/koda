@@ -3,7 +3,7 @@ const {chromium,webkit}=require('playwright')
 const html=fs.readFileSync('session.html','utf8')
 const url='https://htmlpreview.github.io/?https://cdn.jsdelivr.net/gh/danilyan11-ctrl/koda@'+process.env.GITHUB_SHA+'/koda-vibe/session.html'
 const checks=`
-Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
+Object.assign(window,{game:{visit,stand,options,places,openMatch,legal,submit,allowed,spots,doors,tick,opening,play,winner,boardLobby,micPanel,receive,player,wav,mixdown,capture,leave,connectRoom,linked,sendTake,get info(){return {x,y,z,room,seat,route,mode,rev:current().rev,net:onlineGame.rev,peak:clips.map(a=>a?.some(n=>Math.abs(n)>.001)),offer:!!offer,linked:linked(),stream:!!stream,who,ready:root.dataset.textile,gl:g.getError(),width:w,height:h}}}})
 `
 const server=http.createServer((req,res)=>{
  if(req.url==='/rooms.png'){res.setHeader('content-type','image/png');return fs.createReadStream('rooms.png').pipe(res)}
@@ -60,6 +60,7 @@ async function main(){
  let seat=game.info.seat;game.stand()
  return {k,seat,stand:game.info.seat}
  })
+ console.log('SPAWNS',await p.evaluate(()=>game.spots.map(([a,b])=>game.allowed(a,b))))
  console.log('ROOMS',state);assert.equal(state.seat,'pc');assert(!state.stand);assert(state.k.every(([r,n,g],i)=>r===i&&n>0&&!g))
  await p.evaluate(()=>{game.visit(1);game.micPanel()})
  if(chrome){
@@ -76,8 +77,8 @@ async function main(){
  await tap('#close')
  let b=await browser.newPage(mobile)
  try{
- await b.goto(base);await b.evaluate(()=>game.visit(1))
- await p.evaluate(()=>game.connectRoom(''))
+ b.on('console',m=>{if(m.type()==='error')console.log('other browser',m.text().slice(0,175))});await b.goto(base);await b.evaluate(()=>game.visit(1))
+ await tap('#pair');await tap('button:text-is("Создать комнату")')
  await p.waitForFunction(()=>document.querySelector('.code')?.textContent.length>2,null,{timeout:17000})
  let code=await p.locator('.code').textContent()
  await b.evaluate(k=>game.connectRoom(k.replace(' ','')),code)
