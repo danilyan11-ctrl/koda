@@ -2,7 +2,7 @@ name: Snow run • Moscow
 on:
   push:
     branches: [cgi/moscow-sled-5s]
-    paths: ['sled/run.cpp','sled/finish.py']
+    paths: ['sled/run.cpp']
 permissions:
   contents: write
 jobs:
